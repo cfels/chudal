@@ -129,7 +129,6 @@ const componentSources = {
     Icon: ["renderer-icon-assets-provider", "t"],
     Badge: ["renderer-badge", "t"],
     Separator: ["renderer-separator.2", "t"],
-    Link: ["renderer-Link", "t"],
     EmptyState: ["renderer-EmptyState", "t"],
     Skeleton: ["renderer-skeleton", "t"],
     Input: ["renderer-FieldControl", "t"],
@@ -141,9 +140,9 @@ const componentSources = {
     SelectValue: ["renderer-usePreviousValue", "s"],
     SelectContent: ["renderer-usePreviousValue", "n"],
     SelectItem: ["renderer-usePreviousValue", "i"],
-    Tabs: ["renderer-TabsRootContext", "t"],
-    TabsList: ["renderer-TabsRootContext", "r"],
-    TabsTrigger: ["renderer-TabsRootContext", "i"],
+    Tabs: ["renderer-getCssDimensions", "t"],
+    TabsList: ["renderer-getCssDimensions", "i"],
+    TabsTrigger: ["renderer-getCssDimensions", "a"],
     Dialog: ["renderer-DialogRootContext", "t"],
     DialogContent: ["renderer-DialogRootContext", "r"],
     DialogHeader: ["renderer-DialogRootContext", "o"],
@@ -153,7 +152,7 @@ const componentSources = {
     Tooltip: ["renderer-useHoverShared", "t"],
     TooltipTrigger: ["renderer-useHoverShared", "r"],
     TooltipContent: ["renderer-useHoverShared", "n"]
-} as const satisfies Record<keyof MedalComponents, Source>;
+} as const satisfies Record<Exclude<keyof MedalComponents, "Link">, Source>;
 
 const isRenderable = (value: unknown): boolean => typeof value === "function" || (typeof value === "object" && value !== null && "$$typeof" in value);
 
@@ -169,9 +168,25 @@ const resolveFactory = async <T>(source: Source): Promise<T> => {
     return (factory as () => T)();
 };
 
-const resolveComponents = async (): Promise<MedalComponents> => {
+const resolveComponents = async (): Promise<Omit<MedalComponents, "Link">> => {
     const entries = await Promise.all(Object.entries(componentSources).map(async ([key, source]) => [key, await resolveSource(source)] as const));
-    return Object.fromEntries(entries) as unknown as MedalComponents;
+    return Object.fromEntries(entries) as unknown as Omit<MedalComponents, "Link">;
+};
+
+type LinkProps = Parameters<MedalComponents["Link"]>[0];
+
+const createLink = (runtime: JsxRuntime): MedalComponents["Link"] => {
+    const Link = ({ to, href, newWindow, className, children }: LinkProps) => {
+        const external = href !== undefined;
+        return runtime.jsx("a", {
+            className,
+            href: external ? href : `#${to ?? ""}`,
+            target: external && newWindow ? "_blank" : undefined,
+            rel: "noreferrer noopener",
+            children
+        });
+    };
+    return Link;
 };
 
 let loaded: MedalUi | undefined;
@@ -183,7 +198,7 @@ export const loadMedalUi = (): Promise<MedalUi> =>
         resolveFactory<JsxRuntime>(factorySources.runtime),
         resolveComponents(),
         resolveSource(toastSource)
-    ]).then(([React, runtime, components, toast]) => (loaded = { React, runtime, components, toast: toast as MedalUi["toast"] })));
+    ]).then(([React, runtime, components, toast]) => (loaded = { React, runtime, components: { ...components, Link: createLink(runtime) }, toast: toast as MedalUi["toast"] })));
 
 export const medalUi = (): MedalUi => {
     if (!loaded) throw new Error("Medal UI accessed before loadMedalUi() resolved");
