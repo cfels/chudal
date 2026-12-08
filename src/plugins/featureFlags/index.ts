@@ -7,7 +7,7 @@ let overrides: FlagMap = {};
 export default definePlugin({
     name: "FeatureFlags",
     description: "Overrides Medal's LaunchDarkly feature flags in both the Redux store and the runtime flag cache.",
-    category: "Experimental",
+    category: "Developer",
     enabledByDefault: false,
     options: {
         overrides: {

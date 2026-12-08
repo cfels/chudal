@@ -528,7 +528,7 @@ export default definePlugin({
     name: "ScreenshotZoom",
     description:
         "Zoom and pan into screenshots on click/scroll, expand to fill the Medal window, and replace the duplicate Add to Story button with Copy.",
-    category: "Experimental",
+    category: "Appearance",
     enabledByDefault: true,
     options: {
         clickZoom: {

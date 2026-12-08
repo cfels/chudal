@@ -439,7 +439,7 @@ const openMedalPlayerInWindowFullscreen = (card: HTMLElement): void => {
 export default definePlugin({
     name: "VideoZoom",
     description: "Scroll-wheel zoom and pan on videos, and window-only fullscreen.",
-    category: "Experimental",
+    category: "Appearance",
     enabledByDefault: true,
     start() {
         if (document.readyState === "loading") {

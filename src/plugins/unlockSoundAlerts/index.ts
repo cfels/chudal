@@ -4,7 +4,7 @@ import { definePlugin } from "@shared/plugin";
 export default definePlugin({
     name: "UnlockSoundAlerts",
     description: "Unlocks all premium sound alert options (Suspense, Quack, Sparkle, Pop, Retro, Clown Horn, Custom).",
-    category: "Experimental",
+    category: "Core",
     enabledByDefault: true,
     patches: [
         {

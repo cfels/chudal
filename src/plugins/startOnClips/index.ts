@@ -67,7 +67,7 @@ async function redirectToLibraryOnBoot(): Promise<void> {
 export default definePlugin({
     name: "StartOnClips",
     description: "Opens the Library (/library) page directly on boot instead of the Home page.",
-    category: "Experimental",
+    category: "Core",
     enabledByDefault: true,
     start() {
         cancelled = false;

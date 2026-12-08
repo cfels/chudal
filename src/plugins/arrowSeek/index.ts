@@ -206,7 +206,7 @@ export default definePlugin({
     name: "ArrowSeek",
     description:
         "Left/Right arrow keys seek in videos, and Up/Down arrow keys navigate between previous/next media globally.",
-    category: "Experimental",
+    category: "Core",
     enabledByDefault: true,
     options: {
         seconds: {
