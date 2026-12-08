@@ -3,6 +3,7 @@ export const SETTINGS_TABS = [
     { id: "plugins", label: "Plugins", route: "chudal-plugins" },
     { id: "themes", label: "Themes", route: "chudal-themes" },
     { id: "css", label: "Custom CSS", route: "chudal-css" },
+    { id: "clips", label: "Clip Categorizer", route: "chudal-clips" },
     { id: "patches", label: "Patch Report", route: "chudal-patches" },
 ] as const;
 

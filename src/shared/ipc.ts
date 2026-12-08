@@ -17,6 +17,8 @@ export const IpcChannel = {
     ThemesFetch: "chudal:themes:fetch",
     ThemesSet: "chudal:themes:set",
     ThemesChanged: "chudal:themes:changed",
+    ClipsSearchGames: "chudal:clips:search-games",
+    ClipsMoveFile: "chudal:clips:move-file",
     PluginInvoke: "chudal:plugin:invoke",
     PluginEvent: "chudal:plugin:event",
 } as const;
@@ -42,6 +44,30 @@ export interface ThemesNative {
     onChanged(listener: () => void): () => void;
 }
 
+export interface GameCategoryOption {
+    readonly categoryId: string;
+    readonly categoryName: string;
+    readonly thumbnail?: string;
+}
+
+export interface ClipMoveInput {
+    readonly localContentId: string;
+    readonly filePath: string;
+    readonly gameName: string;
+}
+
+export interface ClipMoveResult {
+    readonly localContentId: string;
+    readonly oldPath: string;
+    readonly newPath: string;
+    readonly moved: boolean;
+}
+
+export interface ClipsNative {
+    searchGames(query: string, authHeader?: string): Promise<readonly GameCategoryOption[]>;
+    moveClipFile(input: ClipMoveInput): Promise<ClipMoveResult>;
+}
+
 export type PluginEventListener = (event: string, payload: unknown) => void;
 
 export interface chudalNative {
@@ -56,6 +82,7 @@ export interface chudalNative {
     logo(): Promise<string | null>;
     loadMonaco(): Promise<MonacoStyles>;
     readonly themes: ThemesNative;
+    readonly clips: ClipsNative;
     invoke(
         plugin: string,
         handler: string,

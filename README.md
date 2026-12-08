@@ -4,7 +4,7 @@
   </a>
 </p>
 
-<p align="center"><b>An improved for of mepluh.</b></p>
+<p align="center"><b>An improved fork of mepluh.</b></p>
 
 <p align="center">
   <a href="#features">Features</a> · <a href="#install">Install</a> · <a href="#plugins">Plugins</a> · <a href="#themes">Themes</a> · <a href="CONTRIBUTING.md">Contributing</a>
@@ -21,6 +21,7 @@
 - ⚙️ **Native settings.** chudal lives inside Medal's own settings, built with Medal's own components.
 - 🎨 **Themes.** Catppuccin, Transparency, your own `.css` files or any theme URL, applied live.
 - ✏️ **Custom CSS.** A built-in Monaco editor with autocomplete and live preview.
+- 🎬 **Clip tools.** Offline playback, arrow-key seeking, zoomable videos and screenshots, and a Clip Categorizer.
 
 ## Install
 
@@ -37,7 +38,7 @@ This produces `release/chudal-installer.exe`, a single executable with the whole
 Requires Windows, Medal and [Bun](https://bun.sh).
 
 ```sh
-git clone https://github.com/prettylittlelies/chudal
+git clone https://github.com/cfels/chudal
 cd chudal
 bun install
 bun run inject
@@ -49,7 +50,7 @@ The auto-repair loader keeps the current build injected after Medal updates. To 
 
 ### Updates
 
-if you wanna update manually then do this:
+If you want to update manually:
 
 ```sh
 chudal-installer.exe --check-update
@@ -58,14 +59,29 @@ chudal-installer.exe --update
 
 ## Plugins
 
-| Plugin       | What it does                                                       |
-| ------------ | ------------------------------------------------------------------ |
-| NoAds        | Removes every ad slot and blocks Medal's ad session.               |
-| NoPromotions | Removes sponsored cards, promo announcements and campaign banners. |
-| NoTelemetry  | Blocks Amplitude, session replay, Sentry and LaunchDarkly uploads. |
-| CustomCSS    | Applies `%APPDATA%\chudal\custom.css` live.                        |
-| FeatureFlags | Overrides Medal's feature flags.                                   |
-| DevTools     | Opens DevTools with F12 or Ctrl+Shift+I.                           |
+| Plugin           | What it does                                                                     |
+| ---------------- | -------------------------------------------------------------------------------- |
+| NoAds            | Removes every ad slot and blocks Medal's ad session.                             |
+| NoPromotions     | Removes sponsored cards, promo announcements and campaign banners.               |
+| NoTelemetry      | Blocks Amplitude, session replay, Sentry and LaunchDarkly uploads.               |
+| NoAutoUpdate     | Disables Medal's own updater so chudal is not replaced.                          |
+| CustomCSS        | Applies `%APPDATA%\chudal\custom.css` live.                                      |
+| FeatureFlags     | Overrides Medal's feature flags.                                                 |
+| RichPresence     | Custom Discord rich presence.                                                    |
+| UnlockSoundAlerts| Unlocks Medal's sound alerts.                                                    |
+| ClipsOnly        | Hides social and online tabs for a local-first library.                          |
+| OfflinePlayback  | Plays local clips from disk when offline instead of waiting on remote streams.   |
+| ArrowSeek        | Arrow keys seek videos and navigate between media.                               |
+| ScreenshotZoom   | Zoom, pan and window-fullscreen screenshots; adds a Copy button.                 |
+| VideoZoom        | Scroll-wheel zoom and pan on videos, with window-only fullscreen.                |
+| StartOnClips     | Opens the Library page on boot instead of Home.                                  |
+| DesktopGameDetect| Categorizes Screen Recording clips under the running game.                       |
+| NoPremiumUpsells | **In works.** Hides Premium upsell rows, badges and menu items (opt-in).         |
+| DevTools         | Opens DevTools with F12 or Ctrl+Shift+I.                                         |
+
+## Clip Categorizer
+
+Open **chudal → Clip Categorizer** to move old Screen Recording clips into their game folders, rename them like DesktopGameDetect, and update their game in Medal while keeping the original dates.
 
 ## Themes
 

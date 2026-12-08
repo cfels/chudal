@@ -7,6 +7,9 @@ import {
 import {
     IpcChannel,
     type chudalNative,
+    type ClipMoveInput,
+    type ClipMoveResult,
+    type GameCategoryOption,
     type MonacoAssets,
     type MonacoStyles,
     type PluginEventListener,
@@ -79,6 +82,11 @@ const native: chudalNative = {
             ipcRenderer.on(IpcChannel.ThemesChanged, forward);
             return () => ipcRenderer.off(IpcChannel.ThemesChanged, forward);
         },
+    },
+    clips: {
+        searchGames: (query, authHeader) =>
+            ipcRenderer.invoke(IpcChannel.ClipsSearchGames, query, authHeader) as Promise<readonly GameCategoryOption[]>,
+        moveClipFile: (input: ClipMoveInput) => ipcRenderer.invoke(IpcChannel.ClipsMoveFile, input) as Promise<ClipMoveResult>
     },
     invoke: (plugin, handler, args) =>
         ipcRenderer.invoke(IpcChannel.PluginInvoke, plugin, handler, args),

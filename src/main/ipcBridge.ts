@@ -2,13 +2,14 @@ import { app, ipcMain, shell } from "electron";
 import { readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { IpcChannel, type ModLocation, type MonacoAssets } from "@shared/ipc";
+import { IpcChannel, type ClipMoveInput, type ModLocation, type MonacoAssets } from "@shared/ipc";
 import type { PatchReport } from "@shared/patchReport";
 import type { PluginSettings } from "@shared/settings";
 import type { ThemeSettings } from "@shared/themes";
 import type { NativeRuntime } from "./nativeRuntime";
 import type { ModPaths } from "./paths";
 import type { SettingsStore } from "./settingsStore";
+import { moveClipFile, searchGameCategories } from "./clipCategorizer";
 import type { ThemeService } from "./themes/themeService";
 
 export interface PatchReportSource {
@@ -88,6 +89,9 @@ export const registerIpcBridge = ({ paths, store, runtime, patches, themes }: Ip
     ipcMain.handle(IpcChannel.ThemesRead, (_event, id: string) => themes.read(id));
     ipcMain.handle(IpcChannel.ThemesFetch, (_event, link: string) => themes.fetchOnline(link));
     ipcMain.handle(IpcChannel.ThemesSet, (_event, settings: ThemeSettings) => store.updateThemes(settings));
+
+    ipcMain.handle(IpcChannel.ClipsSearchGames, (_event, query: string, authHeader?: string) => searchGameCategories(query, authHeader));
+    ipcMain.handle(IpcChannel.ClipsMoveFile, (_event, input: ClipMoveInput) => moveClipFile(input, false));
 
     ipcMain.handle(IpcChannel.PluginInvoke, (_event, plugin: string, handler: string, args: readonly unknown[]) => runtime.invoke(plugin, handler, args));
 };
