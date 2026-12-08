@@ -10,11 +10,12 @@ export class StyleRegistry {
             return;
         }
         const element = document.createElement("style");
-        element.dataset["mepluh"] = id;
+        element.dataset["chudal"] = id;
         element.textContent = css;
         this.elements.set(id, element);
         void whenDomReady().then(() => {
-            if (this.elements.get(id) === element) document.head.append(element);
+            if (this.elements.get(id) === element)
+                document.head.append(element);
         });
     }
 

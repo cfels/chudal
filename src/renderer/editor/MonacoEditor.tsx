@@ -1,7 +1,7 @@
 import type * as Monaco from "monaco-editor";
 import { medalUi } from "../medal/components";
 import { useAsync } from "../settings/hooks";
-import { loadMonaco, MEPLUH_THEME, type MonacoApi } from "./monacoLoader";
+import { loadMonaco, chudal_THEME, type MonacoApi } from "./monacoLoader";
 
 interface MonacoEditorProps {
     readonly value: string;
@@ -13,7 +13,7 @@ interface MonacoEditorProps {
 const EDITOR_HEIGHT = 560;
 
 const EDITOR_OPTIONS: Monaco.editor.IStandaloneEditorConstructionOptions = {
-    theme: MEPLUH_THEME,
+    theme: chudal_THEME,
     automaticLayout: true,
     fontSize: 13,
     fontFamily: "'Cascadia Code', Consolas, 'Courier New', monospace",
@@ -23,19 +23,33 @@ const EDITOR_OPTIONS: Monaco.editor.IStandaloneEditorConstructionOptions = {
     tabSize: 4,
     renderLineHighlight: "line",
     smoothScrolling: true,
-    cursorSmoothCaretAnimation: "on"
+    cursorSmoothCaretAnimation: "on",
 };
 
-const EditorSurface = ({ monaco, value, language, onChange, onSave }: MonacoEditorProps & { readonly monaco: MonacoApi }) => {
+const EditorSurface = ({
+    monaco,
+    value,
+    language,
+    onChange,
+    onSave,
+}: MonacoEditorProps & { readonly monaco: MonacoApi }) => {
     const { React } = medalUi();
     const handlers = React.useRef({ onChange, onSave });
     handlers.current = { onChange, onSave };
 
     const mount = React.useCallback((host: HTMLDivElement | null) => {
         if (!host) return;
-        const editor = monaco.editor.create(host, { ...EDITOR_OPTIONS, value, language });
-        const subscription = editor.onDidChangeModelContent(() => handlers.current.onChange(editor.getValue()));
-        editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => handlers.current.onSave?.(editor.getValue()));
+        const editor = monaco.editor.create(host, {
+            ...EDITOR_OPTIONS,
+            value,
+            language,
+        });
+        const subscription = editor.onDidChangeModelContent(() =>
+            handlers.current.onChange(editor.getValue()),
+        );
+        editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () =>
+            handlers.current.onSave?.(editor.getValue()),
+        );
         return () => {
             subscription.dispose();
             editor.getModel()?.dispose();
@@ -43,7 +57,13 @@ const EditorSurface = ({ monaco, value, language, onChange, onSave }: MonacoEdit
         };
     }, []);
 
-    return <div ref={mount} style={{ height: EDITOR_HEIGHT }} className="w-full overflow-hidden rounded-lg border border-stroke-0/16" />;
+    return (
+        <div
+            ref={mount}
+            style={{ height: EDITOR_HEIGHT }}
+            className="w-full overflow-hidden rounded-lg border border-stroke-0/16"
+        />
+    );
 };
 
 export const MonacoEditor = (props: MonacoEditorProps) => {

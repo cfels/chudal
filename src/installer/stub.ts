@@ -8,6 +8,10 @@ export interface AppManifest {
 }
 
 export const STUB_MARKER = `${MOD_NAME.toLowerCase()}Stub`;
+const LEGACY_STUB_MARKERS = ["mepluhStub"] as const;
+
+export const isStubManifest = (manifest: Readonly<Record<string, unknown>>): boolean =>
+    manifest[STUB_MARKER] === true || LEGACY_STUB_MARKERS.some(marker => manifest[marker] === true);
 
 const manifest = (original: AppManifest): string =>
     JSON.stringify({ name: original.name, productName: original.productName ?? original.name, version: original.version, main: "index.js", [STUB_MARKER]: true });

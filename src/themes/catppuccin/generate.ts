@@ -1,7 +1,9 @@
 import { declarations, renderHeader, type BuiltinTheme } from "../themeFile";
 import { FLAVORS, type Flavor, type PaletteKey } from "./palettes";
 
-const SCALE_STEPS = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950] as const;
+const SCALE_STEPS = [
+    50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950,
+] as const;
 const TINT_RATIOS: Readonly<Record<(typeof SCALE_STEPS)[number], number>> = {
     50: 14,
     100: 28,
@@ -13,7 +15,7 @@ const TINT_RATIOS: Readonly<Record<(typeof SCALE_STEPS)[number], number>> = {
     700: 68,
     800: 54,
     900: 42,
-    950: 26
+    950: 26,
 };
 
 const SCALES = {
@@ -23,7 +25,7 @@ const SCALES = {
     "brand-quaternary": "var(--ctp-lavender)",
     danger: "var(--ctp-red)",
     success: "var(--ctp-green)",
-    warning: "var(--ctp-yellow)"
+    warning: "var(--ctp-yellow)",
 } as const;
 
 const NEUTRALS: Readonly<Record<string, PaletteKey>> = {
@@ -44,46 +46,70 @@ const NEUTRALS: Readonly<Record<string, PaletteKey>> = {
     "foreground-950": "base",
     "foreground-1000": "crust",
     "stroke-0": "text",
-    "stroke-500": "overlay0"
+    "stroke-500": "overlay0",
 };
 
 const layers = ({ dark }: Flavor): Readonly<Record<string, PaletteKey>> =>
-    dark ? { "first-layer": "crust", "second-layer": "base", "third-layer": "surface0" } : { "first-layer": "crust", "second-layer": "base", "third-layer": "mantle" };
+    dark
+        ? {
+              "first-layer": "crust",
+              "second-layer": "base",
+              "third-layer": "surface0",
+          }
+        : {
+              "first-layer": "crust",
+              "second-layer": "base",
+              "third-layer": "mantle",
+          };
 
 const paletteVariables = ({ palette }: Flavor): Record<string, string> =>
-    Object.fromEntries(Object.entries(palette).map(([key, hex]) => [`--ctp-${key}`, hex]));
+    Object.fromEntries(
+        Object.entries(palette).map(([key, hex]) => [`--ctp-${key}`, hex]),
+    );
 
 const scaleVariables = ({ dark }: Flavor): Record<string, string> => {
     const light = "#ffffff";
     const shade = dark ? "var(--ctp-crust)" : "var(--ctp-text)";
     return Object.fromEntries(
         Object.entries(SCALES).flatMap(([scale, color]) =>
-            SCALE_STEPS.map(step => {
+            SCALE_STEPS.map((step) => {
                 const ratio = TINT_RATIOS[step];
                 const target = step < 500 ? light : shade;
-                return [`--color-${scale}-${step}`, ratio === 100 ? color : `color-mix(in oklab, ${color} ${ratio}%, ${target})`];
-            })
-        )
+                return [
+                    `--color-${scale}-${step}`,
+                    ratio === 100
+                        ? color
+                        : `color-mix(in oklab, ${color} ${ratio}%, ${target})`,
+                ];
+            }),
+        ),
     );
 };
 
-const aliasVariables = (aliases: Readonly<Record<string, PaletteKey>>): Record<string, string> =>
-    Object.fromEntries(Object.entries(aliases).map(([token, key]) => [`--color-${token}`, `var(--ctp-${key})`]));
+const aliasVariables = (
+    aliases: Readonly<Record<string, PaletteKey>>,
+): Record<string, string> =>
+    Object.fromEntries(
+        Object.entries(aliases).map(([token, key]) => [
+            `--color-${token}`,
+            `var(--ctp-${key})`,
+        ]),
+    );
 
 const renderFlavor = (flavor: Flavor): BuiltinTheme => {
     const header = renderHeader({
         name: `Catppuccin ${flavor.name}`,
         description: `Soothing pastel ${flavor.dark ? "dark" : "light"} theme for Medal. Override --ctp-accent in Custom CSS to pick any Catppuccin accent.`,
-        author: "Catppuccin, ported by Mepluh",
+        author: "Catppuccin, ported by chudal",
         version: "1.0.0",
-        website: "https://github.com/catppuccin/discord"
+        website: "https://github.com/catppuccin/discord",
     });
     const variables = {
         ...paletteVariables(flavor),
         "--ctp-accent": "var(--ctp-mauve)",
         ...aliasVariables(layers(flavor)),
         ...aliasVariables(NEUTRALS),
-        ...scaleVariables(flavor)
+        ...scaleVariables(flavor),
     };
     const css = `${header}
 
@@ -100,4 +126,5 @@ ${declarations(variables)}
     return { fileName: `catppuccin-${flavor.id}.theme.css`, css };
 };
 
-export const catppuccinThemes: readonly BuiltinTheme[] = FLAVORS.map(renderFlavor);
+export const catppuccinThemes: readonly BuiltinTheme[] =
+    FLAVORS.map(renderFlavor);

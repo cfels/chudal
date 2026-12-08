@@ -2,9 +2,10 @@ import { declarations, renderHeader, type BuiltinTheme } from "./themeFile";
 
 const header = renderHeader({
     name: "OLED",
-    description: "True black everywhere so OLED pixels switch off. Surfaces are separated by hairline borders instead of grey fills.",
-    author: "Mepluh",
-    version: "1.0.0"
+    description:
+        "True black everywhere so OLED pixels switch off. Surfaces are separated by hairline borders instead of grey fills.",
+    author: "chudal",
+    version: "1.0.0",
 });
 
 const variables = {
@@ -14,7 +15,7 @@ const variables = {
     "--color-neutral-950": "#000000",
     "--color-neutral-1000": "#000000",
     "--color-foreground-950": "#000000",
-    "--color-foreground-1000": "#000000"
+    "--color-foreground-1000": "#000000",
 };
 
 export const oledTheme: BuiltinTheme = {
@@ -37,5 +38,5 @@ body,
 .bg-third-layer {
     box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
 }
-`
+`,
 };

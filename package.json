@@ -1,13 +1,14 @@
 {
-  "name": "mepluh",
-  "version": "0.1.1",
+  "name": "chudal",
+  "version": "0.1.2",
   "repository": {
     "type": "git",
-    "url": "https://github.com/cfels/mepluh"
+    "url": "https://github.com/cfels/chudal"
   },
   "devDependencies": {
     "@types/bun": "latest",
     "electron": "^43",
+    "lottie-web": "^5.13.0",
     "monaco-editor": "0.52.2",
     "typescript": "^5.9.0"
   },
@@ -16,6 +17,7 @@
   "private": true,
   "scripts": {
     "build": "bun scripts/build.ts",
+    "installer": "bun scripts/build-installer.ts",
     "typecheck": "tsc --noEmit",
     "inject": "bun run build && bun src/installer/cli.ts install",
     "uninject": "bun src/installer/cli.ts uninstall",

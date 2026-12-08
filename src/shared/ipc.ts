@@ -3,21 +3,22 @@ import type { PluginSettings, SettingsSnapshot } from "./settings";
 import type { ThemeMeta, ThemeSettings } from "./themes";
 
 export const IpcChannel = {
-    RendererSource: "mepluh:renderer-source",
-    NativePlugins: "mepluh:native-plugins",
-    SettingsGet: "mepluh:settings:get",
-    SettingsSet: "mepluh:settings:set",
-    Relaunch: "mepluh:relaunch",
-    OpenPath: "mepluh:open-path",
-    PatchReport: "mepluh:patch-report",
-    MonacoAssets: "mepluh:monaco-assets",
-    ThemesList: "mepluh:themes:list",
-    ThemesRead: "mepluh:themes:read",
-    ThemesFetch: "mepluh:themes:fetch",
-    ThemesSet: "mepluh:themes:set",
-    ThemesChanged: "mepluh:themes:changed",
-    PluginInvoke: "mepluh:plugin:invoke",
-    PluginEvent: "mepluh:plugin:event"
+    RendererSource: "chudal:renderer-source",
+    NativePlugins: "chudal:native-plugins",
+    SettingsGet: "chudal:settings:get",
+    SettingsSet: "chudal:settings:set",
+    Relaunch: "chudal:relaunch",
+    OpenPath: "chudal:open-path",
+    PatchReport: "chudal:patch-report",
+    Logo: "chudal:logo",
+    MonacoAssets: "chudal:monaco-assets",
+    ThemesList: "chudal:themes:list",
+    ThemesRead: "chudal:themes:read",
+    ThemesFetch: "chudal:themes:fetch",
+    ThemesSet: "chudal:themes:set",
+    ThemesChanged: "chudal:themes:changed",
+    PluginInvoke: "chudal:plugin:invoke",
+    PluginEvent: "chudal:plugin:event",
 } as const;
 
 export interface MonacoAssets {
@@ -43,7 +44,7 @@ export interface ThemesNative {
 
 export type PluginEventListener = (event: string, payload: unknown) => void;
 
-export interface MepluhNative {
+export interface chudalNative {
     readonly nativePlugins: readonly string[];
     readonly settings: {
         get(): SettingsSnapshot;
@@ -52,8 +53,13 @@ export interface MepluhNative {
     relaunch(): Promise<void>;
     openPath(location: ModLocation): Promise<void>;
     patchReport(): Promise<PatchReport>;
+    logo(): Promise<string | null>;
     loadMonaco(): Promise<MonacoStyles>;
     readonly themes: ThemesNative;
-    invoke(plugin: string, handler: string, args: readonly unknown[]): Promise<unknown>;
+    invoke(
+        plugin: string,
+        handler: string,
+        args: readonly unknown[],
+    ): Promise<unknown>;
     subscribe(plugin: string, listener: PluginEventListener): () => void;
 }

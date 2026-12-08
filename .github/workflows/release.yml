@@ -1,0 +1,41 @@
+name: release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - run: bun install --frozen-lockfile
+
+      - run: bun run build
+
+      - name: Package payload
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $version = if ($tag -match '^v(.+)$') { $Matches[1] } else { (Get-Content package.json -Raw | ConvertFrom-Json).version }
+          $manifest = '{ "version": "' + $version + '" }'
+          [System.IO.File]::WriteAllText("$PWD/dist/version.json", $manifest)
+          Compress-Archive -Path "dist/*" -DestinationPath "chudal-dist.zip" -Force
+          $hash = (Get-FileHash "chudal-dist.zip" -Algorithm SHA256).Hash.ToLower()
+          [System.IO.File]::WriteAllText("$PWD/chudal-dist.zip.sha256", $hash)
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            chudal-dist.zip
+            chudal-dist.zip.sha256
+          generate_release_notes: true

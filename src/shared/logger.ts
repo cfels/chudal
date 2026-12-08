@@ -4,7 +4,7 @@ const palette: Readonly<Record<Level, string>> = {
     debug: "#9ca3af",
     info: "#cfff53",
     warn: "#facc15",
-    error: "#f87171"
+    error: "#f87171",
 };
 
 export class Logger {
@@ -35,13 +35,13 @@ export class Logger {
     private emit(level: Level, args: readonly unknown[]): void {
         if (Logger.isBrowser) {
             console[level](
-                `%c Mepluh %c ${this.scope}`,
+                `%c chudal %c ${this.scope}`,
                 `background:${palette[level]};color:#000;border-radius:3px;font-weight:600`,
                 "color:inherit",
-                ...args
+                ...args,
             );
             return;
         }
-        console[level](`[Mepluh:${this.scope}]`, ...args);
+        console[level](`[chudal:${this.scope}]`, ...args);
     }
 }

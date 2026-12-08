@@ -10,8 +10,8 @@ export default definePlugin({
         {
             find: chunkMarker("renderer-SoundAlerts"),
             replacement: {
-                match: /\.user\),(\w+)=(\w+)\((\w+)\),(\w+)=(\w+)\(\),(\w+)=!\1/,
-                replace: ".user),$1=$2($3),$4=$5(),$6=!1"
+                match: /(\w+)=(\w+)\((\w+)\),(\w+)=(\w+)\(\),(\w+)=!\1/,
+                replace: "$1=$2($3),$4=$5(),$6=!1"
             }
         },
         {

@@ -1,13 +1,7 @@
 import { chunkMarker, nullComponentExport } from "@shared/chunkPatches";
 import { definePlugin } from "@shared/plugin";
 
-const AD_COMPONENT_CHUNKS = [
-    "renderer-AditudeAdLargeRect",
-    "renderer-AditudeAdMediumLargeRect",
-    "renderer-AditudeAdMediumRect",
-    "renderer-AdLeaderboardBanner",
-    "renderer-LibraryElementAd"
-] as const;
+const AD_COMPONENT_CHUNKS = ["renderer-LibraryElementAd"] as const;
 
 export default definePlugin({
     name: "NoAds",
@@ -25,7 +19,7 @@ export default definePlugin({
             replacement: { match: /\i\("ads-enabled",!0\)/, replace: "!1" }
         },
         {
-            find: chunkMarker("renderer-LibraryAd"),
+            find: chunkMarker("renderer-LibraryClips"),
             replacement: { match: /\?\.data\?\.skipAds===!1/, replace: "&&!1" }
         }
     ],

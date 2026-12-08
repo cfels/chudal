@@ -26,28 +26,50 @@ interface CompiledPatch {
     readonly replacements: readonly CompiledReplacement[];
 }
 
-const SELF_REFERENCES: Readonly<Record<PatchRealm, (plugin: string) => string>> = {
-    renderer: plugin => `globalThis.Mepluh.plugin(${JSON.stringify(plugin)})`,
-    main: plugin => `globalThis.MepluhMain?.plugin(${JSON.stringify(plugin)})`
+const SELF_REFERENCES: Readonly<
+    Record<PatchRealm, (plugin: string) => string>
+> = {
+    renderer: (plugin) => `globalThis.chudal.plugin(${JSON.stringify(plugin)})`,
+    main: (plugin) =>
+        `globalThis.chudalMain?.plugin(${JSON.stringify(plugin)})`,
 };
 
 const canonicalize = (pattern: RegExp): RegExp =>
-    new RegExp(pattern.source.replaceAll(IDENTIFIER_TOKEN, IDENTIFIER_PATTERN), pattern.flags);
+    new RegExp(
+        pattern.source.replaceAll(IDENTIFIER_TOKEN, IDENTIFIER_PATTERN),
+        pattern.flags,
+    );
 
-const toArray = <T>(value: T | readonly T[]): readonly T[] => (Array.isArray(value) ? value : [value as T]);
+const toArray = <T>(value: T | readonly T[]): readonly T[] =>
+    Array.isArray(value) ? value : [value as T];
 
-const patchesFor = (plugin: PluginDefinition, realm: PatchRealm): readonly Patch[] => (realm === "main" ? plugin.mainPatches : plugin.patches) ?? [];
+const patchesFor = (
+    plugin: PluginDefinition,
+    realm: PatchRealm,
+): readonly Patch[] =>
+    (realm === "main" ? plugin.mainPatches : plugin.patches) ?? [];
 
-const compileReplacement = (plugin: string, realm: PatchRealm, { match, replace }: Replacement): CompiledReplacement => ({
+const compileReplacement = (
+    plugin: string,
+    realm: PatchRealm,
+    { match, replace }: Replacement,
+): CompiledReplacement => ({
     match: typeof match === "string" ? match : canonicalize(match),
     replace: replace.replaceAll(SELF_TOKEN, SELF_REFERENCES[realm](plugin)),
-    label: String(match)
+    label: String(match),
 });
 
-const compilePatch = (plugin: string, realm: PatchRealm, patch: Patch): CompiledPatch => ({
+const compilePatch = (
+    plugin: string,
+    realm: PatchRealm,
+    patch: Patch,
+): CompiledPatch => ({
     plugin,
-    find: typeof patch.find === "string" ? patch.find : canonicalize(patch.find),
-    replacements: toArray(patch.replacement).map(replacement => compileReplacement(plugin, realm, replacement))
+    find:
+        typeof patch.find === "string" ? patch.find : canonicalize(patch.find),
+    replacements: toArray(patch.replacement).map((replacement) =>
+        compileReplacement(plugin, realm, replacement),
+    ),
 });
 
 const matchesFind = (source: string, find: RegExp | string): boolean =>
@@ -56,8 +78,15 @@ const matchesFind = (source: string, find: RegExp | string): boolean =>
 export class SourcePatcher {
     private readonly patches: readonly CompiledPatch[];
 
-    public constructor(plugins: readonly PluginDefinition[], realm: PatchRealm) {
-        this.patches = plugins.flatMap(plugin => patchesFor(plugin, realm).map(patch => compilePatch(plugin.name, realm, patch)));
+    public constructor(
+        plugins: readonly PluginDefinition[],
+        realm: PatchRealm,
+    ) {
+        this.patches = plugins.flatMap((plugin) =>
+            patchesFor(plugin, realm).map((patch) =>
+                compilePatch(plugin.name, realm, patch),
+            ),
+        );
     }
 
     public get isEmpty(): boolean {

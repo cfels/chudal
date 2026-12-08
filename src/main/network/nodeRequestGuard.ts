@@ -10,9 +10,13 @@ interface HttpModule {
     get: RequestFunction;
 }
 
-const isOptions = (value: unknown): value is RequestOptions => typeof value === "object" && value !== null && !(value instanceof URL);
+const isOptions = (value: unknown): value is RequestOptions =>
+    typeof value === "object" && value !== null && !(value instanceof URL);
 
-const describeTarget = (defaultProtocol: string, [first, second]: readonly unknown[]): string => {
+const describeTarget = (
+    defaultProtocol: string,
+    [first, second]: readonly unknown[],
+): string => {
     if (typeof first === "string" || first instanceof URL) return String(first);
     const options = isOptions(first) ? first : isOptions(second) ? second : {};
     const host = options.hostname ?? options.host ?? "localhost";
@@ -23,7 +27,7 @@ const describeTarget = (defaultProtocol: string, [first, second]: readonly unkno
 export class NodeRequestGuard {
     public constructor(
         private readonly patterns: MatchPatternSet,
-        private readonly log: Logger
+        private readonly log: Logger,
     ) {}
 
     public install(): void {
@@ -40,11 +44,12 @@ export class NodeRequestGuard {
     }
 
     private wrapModule(target: HttpModule, protocol: string): void {
-        (["request", "get"] as const).forEach(method => {
+        (["request", "get"] as const).forEach((method) => {
             const original = target[method];
             target[method] = (...args) => {
                 const request = original(...args);
-                if (this.blocks(describeTarget(protocol, args))) request.destroy(new Error("Request blocked by Mepluh"));
+                if (this.blocks(describeTarget(protocol, args)))
+                    request.destroy(new Error("Request blocked by chudal"));
                 return request;
             };
         });
@@ -54,10 +59,12 @@ export class NodeRequestGuard {
         const original = globalThis.fetch;
         globalThis.fetch = Object.assign(
             (input: string | URL | Request, init?: RequestInit) =>
-                this.blocks(input instanceof Request ? input.url : String(input))
-                    ? Promise.reject(new TypeError("Request blocked by Mepluh"))
+                this.blocks(
+                    input instanceof Request ? input.url : String(input),
+                )
+                    ? Promise.reject(new TypeError("Request blocked by chudal"))
                     : original(input, init),
-            original
+            original,
         );
     }
 }

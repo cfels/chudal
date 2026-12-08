@@ -53,6 +53,27 @@ export const registerIpcBridge = ({ paths, store, runtime, patches, themes }: Ip
 
     ipcMain.handle(IpcChannel.PatchReport, () => patches.report);
 
+    const LOGO_FILES = [
+        ["logo.png", "image/png"],
+        ["logo.svg", "image/svg+xml"],
+        ["logo.webp", "image/webp"],
+        ["logo.jpg", "image/jpeg"],
+        ["logo.jpeg", "image/jpeg"],
+        ["logo.gif", "image/gif"]
+    ] as const;
+
+    ipcMain.handle(IpcChannel.Logo, async () => {
+        for (const [file, mime] of LOGO_FILES) {
+            try {
+                const data = await readFile(join(paths.data, file));
+                return `data:${mime};base64,${data.toString("base64")}`;
+            } catch (error) {
+                if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+            }
+        }
+        return null;
+    });
+
     let monaco: Promise<MonacoAssets> | undefined;
     const readMonaco = (file: string): Promise<string> => readFile(join(paths.monaco, file), "utf8");
     ipcMain.handle(IpcChannel.MonacoAssets, () =>

@@ -7,7 +7,8 @@ let unsubscribe: (() => void) | undefined;
 
 export default definePlugin({
     name: "CustomCSS",
-    description: "Live-loads %APPDATA%\\Mepluh\\custom.css into Medal, reapplying on every save.",
+    description:
+        "Live-loads %APPDATA%\\chudal\\custom.css into Medal, reapplying on every save.",
     category: "Appearance",
     enabledByDefault: true,
     async start({ channel }) {
@@ -19,5 +20,5 @@ export default definePlugin({
         unsubscribe?.();
         unsubscribe = undefined;
         styles.delete(STYLE_ID);
-    }
+    },
 });
