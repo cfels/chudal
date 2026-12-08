@@ -22,6 +22,8 @@ jobs:
 
       - run: bun run build
 
+      - run: bun run installer
+
       - name: Package payload
         shell: pwsh
         run: |
@@ -38,4 +40,5 @@ jobs:
           files: |
             chudal-dist.zip
             chudal-dist.zip.sha256
+            release/chudal-installer.exe
           generate_release_notes: true
