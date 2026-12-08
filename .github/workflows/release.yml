@@ -12,7 +12,7 @@ jobs:
   publish:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: oven-sh/setup-bun@v2
         with:
@@ -33,7 +33,7 @@ jobs:
           $hash = (Get-FileHash "chudal-dist.zip" -Algorithm SHA256).Hash.ToLower()
           [System.IO.File]::WriteAllText("$PWD/chudal-dist.zip.sha256", $hash)
 
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         with:
           files: |
             chudal-dist.zip

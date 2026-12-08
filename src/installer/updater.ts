@@ -16,7 +16,9 @@ const REPOSITORY = ((): string => {
     return match?.[1] && match[2] ? `${match[1]}/${match[2]}` : `cfels/${MOD_NAME}`;
 })();
 
-const DEFAULT_MANIFEST_URL = `https://api.github.com/repos/${REPOSITORY}/releases/latest`;
+// The release page (not the API) so unauthenticated clients never hit GitHub's
+// 60-requests-per-hour API limit. `/releases/latest` redirects to the tag.
+const DEFAULT_MANIFEST_URL = `https://github.com/${REPOSITORY}/releases/latest`;
 const ZIP_ASSET = `${MOD_NAME}-dist.zip`;
 const CHECK_INTERVAL_MS = Number(process.env["CHUDAL_UPDATE_INTERVAL_MS"] ?? 6 * 60 * 60 * 1000);
 const FETCH_TIMEOUT_MS = 15_000;
@@ -73,17 +75,28 @@ const assetDownloadUrl = (assets: unknown, match: (name: string) => boolean): st
 
 const stripTag = (value: string): string => value.replace(/^v/i, "").trim();
 
-/** Accept either a direct `{ version, url, sha256 }` manifest or a GitHub release payload. */
-const decodeRemote = (payload: unknown): RemoteBuild => {
+/**
+ * Accept a direct `{ version, url?, sha256? }` manifest, a `{ version }` file
+ * served next to the assets, or a GitHub API release payload.
+ */
+const decodeRemote = (payload: unknown, source?: string): RemoteBuild => {
     if (!payload || typeof payload !== "object") throw new Error("Invalid update manifest");
     const record = payload as Record<string, unknown>;
 
-    if (typeof record["version"] === "string" && typeof record["url"] === "string") {
-        return {
-            version: stripTag(record["version"]),
-            url: record["url"],
-            ...(typeof record["sha256"] === "string" ? { sha256: record["sha256"].trim().toLowerCase() } : {}),
-        };
+    if (typeof record["version"] === "string") {
+        const version = stripTag(record["version"]);
+        if (typeof record["url"] === "string") {
+            return {
+                version,
+                url: record["url"],
+                ...(typeof record["sha256"] === "string" ? { sha256: record["sha256"].trim().toLowerCase() } : {}),
+            };
+        }
+        if (source) {
+            // `version.json` next to the assets: derive the sibling download URLs.
+            const base = source.slice(0, source.lastIndexOf("/"));
+            return { version, url: `${base}/${ZIP_ASSET}`, sha256Url: `${base}/${ZIP_ASSET}.sha256` };
+        }
     }
 
     if (typeof record["tag_name"] === "string") {
@@ -96,6 +109,26 @@ const decodeRemote = (payload: unknown): RemoteBuild => {
     }
 
     throw new Error("Unrecognised update manifest");
+};
+
+const isLatestReleaseUrl = (url: string): boolean => /\/releases\/latest\/?$/i.test(url);
+
+/** Resolve the tag from the `/releases/latest` redirect without using the API. */
+const resolveLatestRelease = async (url: string): Promise<RemoteBuild> => {
+    const response = await fetch(url, {
+        redirect: "manual",
+        headers: { "user-agent": userAgent },
+        signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    });
+    const location = response.headers.get("location") ?? response.url;
+    const tag = /\/releases\/tag\/([^/?#]+)/i.exec(location)?.[1];
+    if (!tag) {
+        if (response.status === 404) throw new Error(`No releases published at ${url}`);
+        throw new Error(`Could not resolve the latest release (HTTP ${response.status})`);
+    }
+    const base = url.replace(/\/releases\/latest\/?$/i, "");
+    const download = `${base}/releases/latest/download`;
+    return { version: decodeURIComponent(stripTag(tag)), url: `${download}/${ZIP_ASSET}`, sha256Url: `${download}/${ZIP_ASSET}.sha256` };
 };
 
 const manifestUrl = async (data: string): Promise<string> => {
@@ -117,9 +150,12 @@ export const installedVersion = async (locations: InstallLocations): Promise<str
         const manifest = JSON.parse(await readFile(join(locations.payload, "version.json"), "utf8")) as { version?: unknown };
         if (typeof manifest.version === "string" && manifest.version.length > 0) return manifest.version;
     } catch {
-        // Fall through to the embedded version.
+        // Fall through.
     }
-    return MOD_VERSION;
+    // Payloads from before `version.json` existed are treated as oldest so the
+    // updater replaces them once; otherwise the embedded version would make a
+    // stale payload look up to date.
+    return existsSync(join(locations.payload, "main.js")) ? "0.0.0" : MOD_VERSION;
 };
 
 /** Simple numeric comparison; a pre-release suffix sorts before its release. */
@@ -141,7 +177,8 @@ export const compareVersions = (left: string, right: string): number => {
 
 export const checkForUpdate = async (locations: InstallLocations, data: string): Promise<UpdateCheck> => {
     const current = await installedVersion(locations);
-    const remote = decodeRemote(await fetchJson(await manifestUrl(data)));
+    const url = await manifestUrl(data);
+    const remote = isLatestReleaseUrl(url) ? await resolveLatestRelease(url) : decodeRemote(await fetchJson(url), url);
     return { current, remote: compareVersions(remote.version, current) > 0 ? remote : null };
 };
 

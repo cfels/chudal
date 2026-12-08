@@ -6,6 +6,7 @@
     "url": "https://github.com/cfels/chudal"
   },
   "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
     "@types/bun": "latest",
     "electron": "^43",
     "lottie-web": "^5.13.0",
@@ -18,6 +19,7 @@
   "scripts": {
     "build": "bun scripts/build.ts",
     "installer": "bun scripts/build-installer.ts",
+    "icon": "bun scripts/make-icon.ts",
     "typecheck": "tsc --noEmit",
     "inject": "bun run build && bun src/installer/cli.ts install",
     "uninject": "bun src/installer/cli.ts uninstall",
