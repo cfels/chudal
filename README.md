@@ -25,13 +25,13 @@
 
 ## Install
 
-### Standalone installer (no Bun needed)
+### Standalone installer
 
 ```sh
 bun run installer
 ```
 
-This produces `release/chudal-installer.exe`, a single executable with the whole payload embedded. Run it, choose **Inject**, and the target machine needs nothing else. The installer also copies an auto-repair loader into `%APPDATA%\chudal` and registers a hidden background task, so Medal updates are re-injected automatically instead of requiring a manual reinstall. Choose **Uninstall** to remove both.
+This will build installer for chudal you can use, you can also download it from [Releases](https://github.com/cfels/chudal/releases)
 
 ### From source
 
@@ -59,25 +59,25 @@ chudal-installer.exe --update
 
 ## Plugins
 
-| Plugin           | What it does                                                                     |
-| ---------------- | -------------------------------------------------------------------------------- |
-| NoAds            | Removes every ad slot and blocks Medal's ad session.                             |
-| NoPromotions     | Removes sponsored cards, promo announcements and campaign banners.               |
-| NoTelemetry      | Blocks Amplitude, session replay, Sentry and LaunchDarkly uploads.               |
-| NoAutoUpdate     | Disables Medal's own updater so chudal is not replaced.                          |
-| CustomCSS        | Applies `%APPDATA%\chudal\custom.css` live.                                      |
-| FeatureFlags     | Overrides Medal's feature flags.                                                 |
-| RichPresence     | Custom Discord rich presence.                                                    |
-| UnlockSoundAlerts| Unlocks Medal's sound alerts.                                                    |
-| ClipsOnly        | Hides social and online tabs for a local-first library.                          |
-| OfflinePlayback  | Plays local clips from disk when offline instead of waiting on remote streams.   |
-| ArrowSeek        | Arrow keys seek videos and navigate between media.                               |
-| ScreenshotZoom   | Zoom, pan and window-fullscreen screenshots; adds a Copy button.                 |
-| VideoZoom        | Scroll-wheel zoom and pan on videos, with window-only fullscreen.                |
-| StartOnClips     | Opens the Library page on boot instead of Home.                                  |
-| DesktopGameDetect| Categorizes Screen Recording clips under the running game.                       |
-| NoPremiumUpsells | **In works.** Hides Premium upsell rows, badges and menu items (opt-in).         |
-| DevTools         | Opens DevTools with F12 or Ctrl+Shift+I.                                         |
+| Plugin            | What it does                                                                   |
+| ----------------- | ------------------------------------------------------------------------------ |
+| NoAds             | Removes every ad slot and blocks Medal's ad session.                           |
+| NoPromotions      | Removes sponsored cards, promo announcements and campaign banners.             |
+| NoTelemetry       | Blocks Amplitude, session replay, Sentry and LaunchDarkly uploads.             |
+| NoAutoUpdate      | Disables Medal's own updater so chudal is not replaced.                        |
+| CustomCSS         | Applies `%APPDATA%\chudal\custom.css` live.                                    |
+| FeatureFlags      | Overrides Medal's feature flags.                                               |
+| RichPresence      | Custom Discord rich presence.                                                  |
+| UnlockSoundAlerts | Unlocks Medal's sound alerts.                                                  |
+| ClipsOnly         | Hides social and online tabs for a local-first library.                        |
+| OfflinePlayback   | Plays local clips from disk when offline instead of waiting on remote streams. |
+| ArrowSeek         | Arrow keys seek videos and navigate between media.                             |
+| ScreenshotZoom    | Zoom, pan and window-fullscreen screenshots; adds a Copy button.               |
+| VideoZoom         | Scroll-wheel zoom and pan on videos, with window-only fullscreen.              |
+| StartOnClips      | Opens the Library page on boot instead of Home.                                |
+| DesktopGameDetect | Categorizes Screen Recording clips under the running game.                     |
+| NoPremiumUpsells  | **In works.** Hides Premium upsell rows, badges and menu items (opt-in).       |
+| DevTools          | Opens DevTools with F12 or Ctrl+Shift+I.                                       |
 
 ## Clip Categorizer
 

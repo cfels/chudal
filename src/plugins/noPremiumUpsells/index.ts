@@ -4,7 +4,8 @@ const HIDDEN_ATTR = "data-chudal-premium-hidden";
 const PAGE_CLASS = "chudal-no-premium-page";
 const PREMIUM_ICON = '[data-shape="medal-premium"]';
 const PREMIUM_IMAGE = 'img[src*="/premium/"]';
-const PREMIUM_BOX = 'div[class*="rounded-lg"][class*="border-stroke-0/16"][class*="bg-neutral-0/4"]';
+const PREMIUM_BOX =
+    'div[class*="rounded-lg"][class*="border-stroke-0/16"][class*="bg-neutral-0/4"]';
 const PREMIUM_BOX_LIKE = `button[class*="rounded-lg"][class*="border-stroke-0/16"][class*="bg-neutral-0/4"], a[class*="rounded-lg"][class*="border-stroke-0/16"][class*="bg-neutral-0/4"]`;
 
 const STYLES = `
@@ -91,24 +92,35 @@ const markUpsellRow = (icon: Element): void => {
         hide(
             wrapper?.matches('div[class*="items-start"][class*="gap-3"]')
                 ? wrapper
-                : label
+                : label,
         );
         return;
     }
 
     // Medal's SettingRow wrapper: <div id="..." class="flex flex-col gap-1">.
     // Mark the single setting, not the section that contains it.
-    if (hide(icon.closest('div[id][class*="flex"][class*="flex-col"][class*="gap-1"]'))) return;
+    if (
+        hide(
+            icon.closest(
+                'div[id][class*="flex"][class*="flex-col"][class*="gap-1"]',
+            ),
+        )
+    )
+        return;
 
     // Fallback for SettingRows without an id: mark the row wrapper, not the
     // section card around it.
-    const row = icon.closest('div[class*="flex"][class*="w-full"][class*="grow"][class*="items-center"][class*="justify-between"]');
+    const row = icon.closest(
+        'div[class*="flex"][class*="w-full"][class*="grow"][class*="items-center"][class*="justify-between"]',
+    );
     hide(row?.parentElement);
 };
 
 const markRows = (): void => {
     timer = undefined;
-    for (const icon of document.querySelectorAll(`${PREMIUM_ICON}, ${PREMIUM_IMAGE}`)) {
+    for (const icon of document.querySelectorAll(
+        `${PREMIUM_ICON}, ${PREMIUM_IMAGE}`,
+    )) {
         markUpsellRow(icon);
     }
 };
@@ -125,14 +137,14 @@ export default definePlugin({
     description:
         "In works. Hides Medal Premium upsell rows, badges, buttons and menu items. Opt in to try it; placements can change between Medal updates.",
     category: "Experimental",
-    enabledByDefault: false,
+    enabledByDefault: true,
     options: {
         hidePremiumPage: {
             type: "boolean",
             label: "Hide Premium page",
             description: "Also hide the Premium page and its left-nav entry.",
-            default: true
-        }
+            default: true,
+        },
     },
     styles: STYLES,
     start({ options }) {
@@ -144,7 +156,10 @@ export default definePlugin({
             }
             markRows();
             observer = new MutationObserver(schedule);
-            observer.observe(document.documentElement, { childList: true, subtree: true });
+            observer.observe(document.documentElement, {
+                childList: true,
+                subtree: true,
+            });
         });
     },
     stop() {
@@ -156,8 +171,10 @@ export default definePlugin({
             timer = undefined;
         }
         document.documentElement.classList.remove(PAGE_CLASS);
-        for (const element of document.querySelectorAll<HTMLElement>(`[${HIDDEN_ATTR}="true"]`)) {
+        for (const element of document.querySelectorAll<HTMLElement>(
+            `[${HIDDEN_ATTR}="true"]`,
+        )) {
             element.removeAttribute(HIDDEN_ATTR);
         }
-    }
+    },
 });

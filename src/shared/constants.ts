@@ -1,3 +1,11 @@
+export const ASCII_ART = `
+          ╔═╗                       ╔═╗             ╔═╗
+╔═══════╗ ║ ╚═════╗ ╔═╗   ╔═╗ ╔═════╝ ║ ╔═══════╗   ║ ║
+║ ╔═════╝ ║ ╔═══╗ ║ ║ ║   ║ ║ ║ ╔═══╗ ║ ║ ╔═══╗ ║   ║ ║
+║ ║       ║ ║   ║ ║ ║ ║   ║ ║ ║ ║   ║ ║ ║ ║   ║ ║   ║ ║
+║ ╚═════╗ ║ ║   ║ ║ ║ ╚═══╝ ║ ║ ╚═══╝ ║ ║ ╚═══╝ ╚═╗ ║ ║
+╚═══════╝ ╚═╝   ╚═╝ ╚═══════╝ ╚═══════╝ ╚═════════╝ ╚═╝ installer
+`;
 export const MOD_NAME = "chudal";
 export const SELF_TOKEN = "$self";
 export const IDENTIFIER_TOKEN = "\\i";

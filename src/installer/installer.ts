@@ -1,9 +1,18 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { createInterface } from "node:readline/promises";
-import { MOD_NAME } from "@shared/constants";
+import { ASCII_ART, MOD_NAME } from "@shared/constants";
 import { Injector, type InjectionState } from "./injector";
-import { ENSURE_FLAG, WATCH_FLAG, disableLoader, ensure, loaderPaths, removeLoader, setupLoader, watch } from "./loader";
+import {
+    ENSURE_FLAG,
+    WATCH_FLAG,
+    disableLoader,
+    ensure,
+    loaderPaths,
+    removeLoader,
+    setupLoader,
+    watch,
+} from "./loader";
 import { resolveLocations } from "./locations";
 import { checkForUpdate, installedVersion, maybeUpdate } from "./updater";
 
@@ -19,12 +28,24 @@ const describe: Readonly<Record<InjectionState, string>> = {
 const isCommand = (value: string | undefined): value is Command =>
     value === "install" || value === "uninstall" || value === "status";
 
-const message = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+const message = (error: unknown): string =>
+    error instanceof Error ? error.message : String(error);
+
+const clearScreen = (): void => {
+    if (process.stdout.isTTY) console.clear();
+};
+
+const beginAction = (label: string): void => {
+    clearScreen();
+    console.log(`\n> ${label}`);
+};
 
 const inject = async (injector: Injector): Promise<void> => {
     await injector.install({ forcePayload: true });
     const loader = await setupLoader(injector.locations.data);
-    console.log(`\n${MOD_NAME} injected. Open Medal settings and look for the ${MOD_NAME} section.`);
+    console.log(
+        `\n${MOD_NAME} injected. Open Medal settings and look for the ${MOD_NAME} section.`,
+    );
     console.log(
         loader
             ? "Auto-repair loader installed: Medal updates are re-injected automatically."
@@ -67,7 +88,10 @@ const run = async (injector: Injector, command: Command): Promise<void> => {
 };
 
 const menu = async (injector: Injector): Promise<void> => {
-    const terminal = createInterface({ input: process.stdin, output: process.stdout });
+    const terminal = createInterface({
+        input: process.stdin,
+        output: process.stdout,
+    });
     terminal.on("SIGINT", () => {
         terminal.close();
         process.exit(0);
@@ -78,8 +102,9 @@ const menu = async (injector: Injector): Promise<void> => {
 
     try {
         for (;;) {
+            clearScreen();
             console.log("");
-            console.log(`${MOD_NAME} installer`);
+            console.log(`${ASCII_ART}`);
             console.log(`Status: ${describe[await injector.state()]}`);
             console.log("");
             console.log("  1. Inject");
@@ -90,30 +115,49 @@ const menu = async (injector: Injector): Promise<void> => {
             console.log("");
 
             const choice = await ask("Choose an option: ");
-            if (choice === "0" || choice.toLowerCase() === "exit" || choice.toLowerCase() === "q") return;
+            if (
+                choice === "0" ||
+                choice.toLowerCase() === "exit" ||
+                choice.toLowerCase() === "q"
+            )
+                return;
 
             try {
                 switch (choice) {
                     case "1":
                     case "inject":
+                        beginAction("Inject");
                         await inject(injector);
                         break;
                     case "2":
                     case "uninstall":
+                        beginAction("Uninstall");
                         await uninstall(injector);
                         break;
                     case "3":
                     case "status":
+                        beginAction("Status");
                         await printStatus(injector);
                         break;
                     case "4":
                     case "update": {
-                        const outcome = await maybeUpdate(injector.locations, injector.locations.data, console.log, { force: true });
-                        console.log(outcome.updated ? `\nUpdated to ${outcome.version}.` : `\n${outcome.message ?? "Already up to date."}`);
+                        beginAction("Check for updates");
+                        const outcome = await maybeUpdate(
+                            injector.locations,
+                            injector.locations.data,
+                            console.log,
+                            { force: true },
+                        );
+                        console.log(
+                            outcome.updated
+                                ? `\nUpdated to ${outcome.version}.`
+                                : `\n${outcome.message ?? "Already up to date."}`,
+                        );
                         break;
                     }
                     default:
-                        console.log("\nUnknown option.");
+                        beginAction("Unknown option");
+                        await ask("\nPress Enter to continue...");
                         continue;
                 }
             } catch (error) {
@@ -130,7 +174,9 @@ const menu = async (injector: Injector): Promise<void> => {
 const main = async (args: readonly string[]): Promise<void> => {
     const medalIndex = args.indexOf("--medal");
     const medalRoot = medalIndex >= 0 ? args[medalIndex + 1] : undefined;
-    const locations = medalRoot ? resolveLocations(medalRoot) : resolveLocations();
+    const locations = medalRoot
+        ? resolveLocations(medalRoot)
+        : resolveLocations();
     const injector = new Injector(locations);
 
     if (args.includes(WATCH_FLAG)) {
@@ -145,22 +191,38 @@ const main = async (args: readonly string[]): Promise<void> => {
         console.log(`data: ${locations.data}`);
         console.log(`payload: ${locations.payload}`);
         console.log(`build: ${locations.build}`);
-        console.log(`build ready: ${existsSync(join(locations.build, "main.js"))}`);
+        console.log(
+            `build ready: ${existsSync(join(locations.build, "main.js"))}`,
+        );
         return;
     }
     if (args.includes("--check-update")) {
         try {
-            const { current, remote } = await checkForUpdate(injector.locations, locations.data);
+            const { current, remote } = await checkForUpdate(
+                injector.locations,
+                locations.data,
+            );
             console.log(`Installed: ${current}`);
-            console.log(remote ? `Update available: ${remote.version}` : "Up to date");
+            console.log(
+                remote ? `Update available: ${remote.version}` : "Up to date",
+            );
         } catch (error) {
             console.log(`Could not check for updates: ${message(error)}`);
         }
         return;
     }
     if (args.includes("--update")) {
-        const outcome = await maybeUpdate(injector.locations, locations.data, console.log, { force: true });
-        console.log(outcome.updated ? `Updated to ${outcome.version}.` : outcome.message ?? "Already up to date.");
+        const outcome = await maybeUpdate(
+            injector.locations,
+            locations.data,
+            console.log,
+            { force: true },
+        );
+        console.log(
+            outcome.updated
+                ? `Updated to ${outcome.version}.`
+                : (outcome.message ?? "Already up to date."),
+        );
         return;
     }
     if (args.includes("--install-loader")) {
