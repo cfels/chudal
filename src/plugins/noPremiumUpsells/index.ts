@@ -124,7 +124,7 @@ export default definePlugin({
     name: "NoPremiumUpsells",
     description:
         "In works. Hides Medal Premium upsell rows, badges, buttons and menu items. Opt in to try it; placements can change between Medal updates.",
-    category: "Privacy",
+    category: "Experimental",
     enabledByDefault: false,
     options: {
         hidePremiumPage: {
