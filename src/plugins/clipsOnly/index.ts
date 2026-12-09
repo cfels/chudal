@@ -39,10 +39,10 @@ div:has(> [data-testid="notification-bell-button"]) {
 `;
 
 export default definePlugin({
-    name: "ClipsOnly",
-    description:
-        "Clips Only: hides Home, Games, Events and Premium, the search/chat/notification icons and the Library's social sections for a local-first experience.",
-    category: "Appearance",
-    enabledByDefault: true,
-    styles: STYLES
+  name: "ClipsOnly",
+  description:
+    "Clips Only: hides Home, Games, Events and Premium, the search/chat/notification icons and the Library's social sections for a local-first experience.",
+  category: "Appearance",
+  enabledByDefault: true,
+  styles: STYLES,
 });

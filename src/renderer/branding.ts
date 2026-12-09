@@ -23,90 +23,89 @@ ${SIDEBAR_SELECTOR} > * {
 `;
 
 const installStyles = (): void => {
-    if (document.getElementById(STYLE_ID)) return;
-    const style = document.createElement("style");
-    style.id = STYLE_ID;
-    style.textContent = styles;
-    (document.head ?? document.documentElement).append(style);
+  if (document.getElementById(STYLE_ID)) return;
+  const style = document.createElement("style");
+  style.id = STYLE_ID;
+  style.textContent = styles;
+  (document.head ?? document.documentElement).append(style);
 };
 
 const mountLoadingLogo = (video: HTMLVideoElement): void => {
-    if (video.dataset["chudalLottie"] === "true") return;
-    const sibling = video.nextElementSibling;
-    if (sibling?.hasAttribute(LOADING_ATTRIBUTE)) {
-        video.style.display = "none";
-        return;
-    }
-
-    video.dataset["chudalLottie"] = "true";
+  if (video.dataset["chudalLottie"] === "true") return;
+  const sibling = video.nextElementSibling;
+  if (sibling?.hasAttribute(LOADING_ATTRIBUTE)) {
     video.style.display = "none";
+    return;
+  }
 
-    const container = document.createElement("div");
-    container.setAttribute(LOADING_ATTRIBUTE, "");
-    container.setAttribute("role", "img");
-    container.setAttribute("aria-label", "chudal");
-    container.style.cssText = "width:175px;height:175px;flex:none;";
-    video.insertAdjacentElement("afterend", container);
+  video.dataset["chudalLottie"] = "true";
+  video.style.display = "none";
 
-    const animation = lottie.loadAnimation({
-        container,
-        renderer: "svg",
-        loop: true,
-        autoplay: true,
-        animationData,
-    });
+  const container = document.createElement("div");
+  container.setAttribute(LOADING_ATTRIBUTE, "");
+  container.setAttribute("role", "img");
+  container.setAttribute("aria-label", "chudal");
+  container.style.cssText = "width:175px;height:175px;flex:none;";
+  video.insertAdjacentElement("afterend", container);
 
-    let disposed = false;
-    animation.addEventListener("enterFrame", () => {
-        if (disposed || container.isConnected) return;
-        disposed = true;
-        animation.destroy();
-    });
+  const animation = lottie.loadAnimation({
+    container,
+    renderer: "svg",
+    loop: true,
+    autoplay: true,
+    animationData,
+  });
+
+  let disposed = false;
+  animation.addEventListener("enterFrame", () => {
+    if (disposed || container.isConnected) return;
+    disposed = true;
+    animation.destroy();
+  });
 };
 
 export const startBranding = (): void => {
-    let frame = 0;
+  let frame = 0;
 
-    const apply = (): void => {
-        try {
-            installStyles();
-            const video =
-                document.querySelector<HTMLVideoElement>(LOADING_SELECTOR);
-            if (video) mountLoadingLogo(video);
-        } catch (error) {
-            console.warn("[chudal] branding failed", error);
-        }
-    };
-
-    const schedule = (): void => {
-        if (frame) return;
-        frame = requestAnimationFrame(() => {
-            frame = 0;
-            apply();
-        });
-    };
-
-    if (document.readyState === "loading") {
-        document.addEventListener("DOMContentLoaded", apply, { once: true });
-    } else {
-        apply();
+  const apply = (): void => {
+    try {
+      installStyles();
+      const video = document.querySelector<HTMLVideoElement>(LOADING_SELECTOR);
+      if (video) mountLoadingLogo(video);
+    } catch (error) {
+      console.warn("[chudal] branding failed", error);
     }
+  };
 
-    const observer = new MutationObserver(schedule);
-    if (document.documentElement) {
+  const schedule = (): void => {
+    if (frame) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      apply();
+    });
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", apply, { once: true });
+  } else {
+    apply();
+  }
+
+  const observer = new MutationObserver(schedule);
+  if (document.documentElement) {
+    observer.observe(document.documentElement, {
+      childList: true,
+      subtree: true,
+    });
+  } else {
+    document.addEventListener(
+      "DOMContentLoaded",
+      () =>
         observer.observe(document.documentElement, {
-            childList: true,
-            subtree: true,
-        });
-    } else {
-        document.addEventListener(
-            "DOMContentLoaded",
-            () =>
-                observer.observe(document.documentElement, {
-                    childList: true,
-                    subtree: true,
-                }),
-            { once: true },
-        );
-    }
+          childList: true,
+          subtree: true,
+        }),
+      { once: true },
+    );
+  }
 };

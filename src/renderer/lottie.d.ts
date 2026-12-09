@@ -1,6 +1,6 @@
 declare module "lottie-web/build/player/lottie_light.min.js" {
-    import type { LottiePlayer } from "lottie-web";
+  import type { LottiePlayer } from "lottie-web";
 
-    const lottie: LottiePlayer;
-    export default lottie;
+  const lottie: LottiePlayer;
+  export default lottie;
 }

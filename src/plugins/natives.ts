@@ -6,9 +6,9 @@ import noTelemetry from "./noTelemetry/native";
 import richPresence from "./richPresence/native";
 
 export const natives: readonly NativeBinding[] = [
-    noAds,
-    noTelemetry,
-    customCss,
-    richPresence,
-    devTools,
+  noAds,
+  noTelemetry,
+  customCss,
+  richPresence,
+  devTools,
 ];

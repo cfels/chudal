@@ -24,83 +24,71 @@ const log = new Logger("main");
 const paths = resolvePaths();
 const migration = migrateLegacyData(paths.data);
 if (migration)
-    log.info(
-        `Imported ${migration.entries.join(", ")} from ${migration.from}`,
-    );
+  log.info(`Imported ${migration.entries.join(", ")} from ${migration.from}`);
 const debuggingPort = process.env["CHUDAL_REMOTE_DEBUGGING_PORT"];
 
 if (debuggingPort)
-    app.commandLine.appendSwitch("remote-debugging-port", debuggingPort);
+  app.commandLine.appendSwitch("remote-debugging-port", debuggingPort);
 
 // The loader lives in %APPDATA%\chudal and survives Medal updates (which only
 // touch Medal's own install directory). Start it alongside Medal so it can
 // re-inject the next time the install is found unmodified.
 const startLoader = (): void => {
-    if (!existsSync(paths.loader)) return;
-    try {
-        spawn(paths.loader, ["--watch"], {
-            detached: true,
-            stdio: "ignore",
-            windowsHide: true,
-        }).unref();
-    } catch (error) {
-        log.warn("Could not start the auto-repair loader", error);
-    }
+  if (!existsSync(paths.loader)) return;
+  try {
+    spawn(paths.loader, ["--watch"], {
+      detached: true,
+      stdio: "ignore",
+      windowsHide: true,
+    }).unref();
+  } catch (error) {
+    log.warn("Could not start the auto-repair loader", error);
+  }
 };
 
 try {
-    const store = new SettingsStore(
-        paths.settings,
-        plugins,
-        log.child("settings"),
-    );
-    const enabled = plugins.filter((plugin) =>
-        isEnabled(plugin, store.current),
-    );
-    const runtime = new NativeRuntime(
-        natives,
-        store,
-        paths,
-        log.child("native"),
-    );
-    const ledger = new PatchLedger(paths.originalAsar, log.child("patcher"));
-    const fileProtocol = new PatchedFileProtocol(
-        new SourcePatcher(enabled, "renderer"),
-        ledger,
-        log.child("patcher"),
-    );
-    const blocker = new RequestBlocker(
-        runtime.blocklists,
-        log.child("network"),
-    );
-    const themes = new ThemeService(
-        { builtin: paths.builtinThemes, local: paths.themes },
-        log.child("themes"),
-    );
+  const store = new SettingsStore(
+    paths.settings,
+    plugins,
+    log.child("settings"),
+  );
+  const enabled = plugins.filter((plugin) => isEnabled(plugin, store.current));
+  const runtime = new NativeRuntime(natives, store, paths, log.child("native"));
+  const ledger = new PatchLedger(paths.originalAsar, log.child("patcher"));
+  const fileProtocol = new PatchedFileProtocol(
+    new SourcePatcher(enabled, "renderer"),
+    ledger,
+    log.child("patcher"),
+  );
+  const blocker = new RequestBlocker(runtime.blocklists, log.child("network"));
+  const themes = new ThemeService(
+    { builtin: paths.builtinThemes, local: paths.themes },
+    log.child("themes"),
+  );
 
-    globalThis.chudalMain = { plugin: (name) => runtime.hooksOf(name) };
-    registerIpcBridge({ paths, store, runtime, patches: ledger, themes });
-    new MainModulePatcher(new SourcePatcher(enabled, "main"), ledger).hook();
-    fileProtocol.hook();
-    new NodeRequestGuard(blocker.urls, log.child("network:node")).install();
+  globalThis.chudalMain = { plugin: (name) => runtime.hooksOf(name) };
+  registerIpcBridge({ paths, store, runtime, patches: ledger, themes });
+  new MainModulePatcher(new SourcePatcher(enabled, "main"), ledger).hook();
+  fileProtocol.hook();
+  new NodeRequestGuard(blocker.urls, log.child("network:node")).install();
 
-    app.once("ready", () => {
-        blocker.install();
-        session.defaultSession.registerPreloadScript({
-            id: PRELOAD_ID,
-            type: "frame",
-            filePath: paths.preload,
-        });
-        fileProtocol.installFallback();
-        runtime.start();
-        themes.watch(() => runtime.broadcastCore(IpcChannel.ThemesChanged));
-        log.info(
-            `Loaded ${enabled.length}/${plugins.length} plugins:`,
-            enabled.map((plugin) => plugin.name).join(", "),
-        );
+  app.once("ready", () => {
+    blocker.install();
+    session.defaultSession.registerPreloadScript({
+      id: PRELOAD_ID,
+      type: "frame",
+      filePath: paths.preload,
     });
+    fileProtocol.installFallback();
+    runtime.start();
+    themes.watch(() => runtime.broadcastCore(IpcChannel.ThemesChanged));
+    log.info(
+      `Loaded ${enabled.length}/${plugins.length} plugins:`,
+      enabled.map((plugin) => plugin.name).join(", "),
+    );
+  });
 } catch (error) {
-    log.error("Initialisation failed, continuing unmodded", error);
+  log.error("Initialisation failed, continuing unmodded", error);
 }
 
 startLoader();

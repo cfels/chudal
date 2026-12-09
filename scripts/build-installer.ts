@@ -10,22 +10,28 @@ const icon = join(root, "src", "assets", "chudal.ico");
 await import("./build");
 
 try {
-    await rm(outfile, { force: true });
+  await rm(outfile, { force: true });
 } catch {
-    throw new Error(`Could not overwrite ${outfile}. Close the running installer and build again.`);
+  throw new Error(
+    `Could not overwrite ${outfile}. Close the running installer and build again.`,
+  );
 }
 
 const result = await Bun.build({
-    entrypoints: [join(root, "src", "installer", "installer.ts")],
-    compile: {
-        outfile,
-        assets: [join(root, "dist")],
-        ...(existsSync(icon) ? { windows: { icon } } : {}),
-    },
-    target: "bun",
-    minify: { syntax: true, whitespace: true },
+  entrypoints: [join(root, "src", "installer", "installer.ts")],
+  compile: {
+    outfile,
+    assets: [join(root, "dist")],
+    ...(existsSync(icon) ? { windows: { icon } } : {}),
+  },
+  target: "bun",
+  minify: { syntax: true, whitespace: true },
 });
 
-if (!result.success) throw new AggregateError(result.logs, "Failed to build the installer executable");
+if (!result.success)
+  throw new AggregateError(
+    result.logs,
+    "Failed to build the installer executable",
+  );
 
 console.log(`built installer -> ${outfile}`);

@@ -3,6 +3,6 @@ import { oledTheme } from "./oled";
 import type { BuiltinTheme } from "./themeFile";
 
 export const builtinThemes: readonly BuiltinTheme[] = [
-    oledTheme,
-    ...catppuccinThemes,
+  oledTheme,
+  ...catppuccinThemes,
 ];

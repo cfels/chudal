@@ -11,13 +11,17 @@ import { createThemesTab } from "./themes/ThemesTab";
 type TabFactory = (context: SettingsContext) => Component<object>;
 
 const factories: Readonly<Record<SettingsTabId, TabFactory>> = {
-    overview: createOverviewTab,
-    plugins: createPluginsTab,
-    themes: createThemesTab,
-    css: createCustomCssTab,
-    clips: createClipCategorizerTab,
-    patches: createPatchReportTab
+  overview: createOverviewTab,
+  plugins: createPluginsTab,
+  themes: createThemesTab,
+  css: createCustomCssTab,
+  clips: createClipCategorizerTab,
+  patches: createPatchReportTab,
 };
 
-export const createTabs = (context: SettingsContext): Readonly<Record<SettingsTabId, Component<object>>> =>
-    Object.fromEntries(Object.entries(factories).map(([id, factory]) => [id, factory(context)])) as Record<SettingsTabId, Component<object>>;
+export const createTabs = (
+  context: SettingsContext,
+): Readonly<Record<SettingsTabId, Component<object>>> =>
+  Object.fromEntries(
+    Object.entries(factories).map(([id, factory]) => [id, factory(context)]),
+  ) as Record<SettingsTabId, Component<object>>;

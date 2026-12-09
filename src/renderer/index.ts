@@ -10,14 +10,14 @@ const manager = new RendererPluginManager(plugins);
 const themes = new ThemeManager();
 
 globalThis.chudal = Object.freeze({
-    version: chudal_VERSION,
-    plugin: (name: string) => manager.find(name),
-    loadSettingsRoute: createSettingsRouteLoader({ plugins: manager, themes }),
+  version: chudal_VERSION,
+  plugin: (name: string) => manager.find(name),
+  loadSettingsRoute: createSettingsRouteLoader({ plugins: manager, themes }),
 });
 
 startBranding();
 manager.startEnabled();
 themes
-    .start()
-    .catch((error: unknown) => log.error("Failed to start themes", error));
+  .start()
+  .catch((error: unknown) => log.error("Failed to start themes", error));
 log.info(`v${chudal_VERSION} ready`);

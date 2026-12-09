@@ -2,21 +2,32 @@ import { join } from "node:path";
 import { MOD_NAME, RELOCATED_ASAR } from "@shared/constants";
 
 export interface AppManifest {
-    readonly name: string;
-    readonly productName?: string;
-    readonly version: string;
+  readonly name: string;
+  readonly productName?: string;
+  readonly version: string;
 }
 
 export const STUB_MARKER = `${MOD_NAME.toLowerCase()}Stub`;
 const LEGACY_STUB_MARKERS = ["mepluhStub"] as const;
 
-export const isStubManifest = (manifest: Readonly<Record<string, unknown>>): boolean =>
-    manifest[STUB_MARKER] === true || LEGACY_STUB_MARKERS.some(marker => manifest[marker] === true);
+export const isStubManifest = (
+  manifest: Readonly<Record<string, unknown>>,
+): boolean =>
+  manifest[STUB_MARKER] === true ||
+  LEGACY_STUB_MARKERS.some((marker) => manifest[marker] === true);
 
 const manifest = (original: AppManifest): string =>
-    JSON.stringify({ name: original.name, productName: original.productName ?? original.name, version: original.version, main: "index.js", [STUB_MARKER]: true });
+  JSON.stringify({
+    name: original.name,
+    productName: original.productName ?? original.name,
+    version: original.version,
+    main: "index.js",
+    [STUB_MARKER]: true,
+  });
 
-const entry = (payload: string): string => `const { join } = require("node:path");
+const entry = (
+  payload: string,
+): string => `const { join } = require("node:path");
 let loaded = false;
 try {
     require.resolve(${JSON.stringify(join(payload, "main.js"))});
@@ -32,7 +43,10 @@ else {
 }
 `;
 
-export const stubFiles = (original: AppManifest, payload: string): Readonly<Record<string, string>> => ({
-    "package.json": manifest(original),
-    "index.js": entry(payload)
+export const stubFiles = (
+  original: AppManifest,
+  payload: string,
+): Readonly<Record<string, string>> => ({
+  "package.json": manifest(original),
+  "index.js": entry(payload),
 });

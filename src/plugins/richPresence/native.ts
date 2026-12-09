@@ -3,7 +3,7 @@ import richPresence from ".";
 import { customizeActivity } from "./activity";
 
 export default defineNative(richPresence, {
-    hooks: {
-        customize: ({ options }, activity) => customizeActivity(activity, options)
-    }
+  hooks: {
+    customize: ({ options }, activity) => customizeActivity(activity, options),
+  },
 });
