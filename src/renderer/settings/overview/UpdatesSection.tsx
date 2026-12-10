@@ -3,7 +3,6 @@ import { MOD_NAME } from "@shared/constants";
 import { medalUi } from "../../medal/components";
 import type { Children } from "../../medal/types";
 import { useAsync } from "../hooks";
-import { Card } from "../ui/Card";
 
 const errorMessage = (error: unknown): string =>
   error instanceof Error ? error.message : String(error);
@@ -75,7 +74,7 @@ export const UpdatesSection = () => {
 
   return (
     <Section header={<SectionTitle>Updates</SectionTitle>}>
-      <Card className="w-full">
+      <div className="flex w-full flex-col gap-3">
         <Row label={`Running ${MOD_NAME}`}>v{chudal_VERSION}</Row>
         <Row label="Installed">
           v{current}
@@ -120,7 +119,7 @@ export const UpdatesSection = () => {
         {check.status === "error" && (
           <Description>{check.error}</Description>
         )}
-      </Card>
+      </div>
     </Section>
   );
 };

@@ -61,9 +61,11 @@ bun check --all
 bun node_modules\typescript\bin\tsc --noEmit
 bun run build
 bun run installer
+bun run inject_dev
 ```
 
 - `bun run installer` writes `release/chudal-installer.exe` and `release/installer-payload.zip`.
+- `bun run inject_dev` builds `dist/` and injects that directory (source-mode `installer/src/installer.ts install`, which forces payload redeploy). It stops Medal and rewrites `app.asar`, so only run it when the user intends to install the dev build.
 - Safe smoke tests that do not touch Medal:
   - `release\chudal-installer.exe --paths`
   - `release\chudal-installer.exe --check-update`

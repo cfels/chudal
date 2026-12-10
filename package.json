@@ -8,10 +8,10 @@
   "devDependencies": {
     "@resvg/resvg-js": "^2.6.2",
     "@types/bun": "latest",
-    "electron": "^43",
+    "electron": "^43.9.2",
     "lottie-web": "^5.13.0",
     "monaco-editor": "0.52.2",
-    "typescript": "^5.9.0"
+    "typescript": "^5.9.3"
   },
   "description": "Client mod for the Medal desktop app",
   "license": "GPL-3.0-or-later",
@@ -22,6 +22,7 @@
     "icon": "bun scripts/make-icon.ts",
     "typecheck": "tsc --noEmit",
     "inject": "bun run build && bun installer/src/cli.ts install",
+    "inject_dev": "bun run build && bun installer/src/installer.ts install",
     "uninject": "bun installer/src/cli.ts uninstall",
     "status": "bun installer/src/cli.ts status"
   },
