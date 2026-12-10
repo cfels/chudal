@@ -5,6 +5,7 @@ import { builtinThemes } from "../src/themes";
 
 const root = join(import.meta.dir, "..");
 const outdir = join(root, "dist");
+const version = process.env["CHUDAL_VERSION"] ?? manifest.version;
 const monacoEsm = join(root, "node_modules", "monaco-editor", "esm", "vs");
 
 interface Target {
@@ -83,7 +84,7 @@ const build = async ({
     minify: { syntax: true, whitespace: true },
     sourcemap: directory ? "none" : "inline",
     define: {
-      chudal_VERSION: JSON.stringify(manifest.version),
+      chudal_VERSION: JSON.stringify(version),
       "process.env.NODE_ENV": JSON.stringify("production"),
     },
   });
@@ -122,5 +123,5 @@ await embedCodiconFont();
 // against the latest release.
 await Bun.write(
   join(outdir, "version.json"),
-  `${JSON.stringify({ version: manifest.version }, null, 2)}\n`,
+  `${JSON.stringify({ version }, null, 2)}\n`,
 );

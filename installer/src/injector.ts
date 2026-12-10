@@ -8,8 +8,13 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { join } from "node:path";
+import { extractArchive } from "@shared/updater";
 import { readAsarFile, writeFlatAsar } from "./asar";
-import type { AsarPair, InstallLocations } from "./locations";
+import {
+  isArchiveBuild,
+  type AsarPair,
+  type InstallLocations,
+} from "./locations";
 import { stopMedal } from "./medalProcess";
 import { isStubManifest, stubFiles, type AppManifest } from "./stub";
 
@@ -149,13 +154,16 @@ export class Injector {
       state = "clean";
     }
     const source = options.build ?? this.locations.build;
-    this.assertBuilt(source);
+    const deploy =
+      options.build !== undefined ||
+      options.forcePayload === true ||
+      !this.payloadPresent();
+    if (deploy) this.assertBuilt(source);
 
     await stopMedal();
     // Repairing after a Medal update must keep a remotely-updated payload;
     // only an explicit install (or a missing payload) redeploys.
-    if (options.build || options.forcePayload || !this.payloadPresent())
-      await this.deployPayload(source);
+    if (deploy) await this.deployPayload(source);
     if (state === "clean")
       await movePair(this.locations.entry, this.locations.relocated);
     const original = await readManifest(this.locations.relocated.archive);
@@ -191,11 +199,41 @@ export class Injector {
   }
 
   private async deployPayload(source: string): Promise<void> {
-    await rm(this.locations.payload, { recursive: true, force: true });
-    await copyTree(source, this.locations.payload);
+    if (!isArchiveBuild(source)) {
+      await rm(this.locations.payload, { recursive: true, force: true });
+      await copyTree(source, this.locations.payload);
+      return;
+    }
+
+    // External extractors cannot read Bun's embedded $bunfs paths, so stage the
+    // archive on disk and swap the extracted directory into place.
+    const staging = join(
+      this.locations.data,
+      `.installer-payload-${process.pid}`,
+    );
+    const archive = `${staging}.zip`;
+    await mkdir(this.locations.data, { recursive: true });
+    try {
+      await rm(staging, { recursive: true, force: true });
+      await rm(archive, { force: true });
+      await writeFile(archive, await readFile(source));
+      await extractArchive(archive, staging);
+      await rm(this.locations.payload, { recursive: true, force: true });
+      await rename(staging, this.locations.payload);
+    } finally {
+      await rm(archive, { force: true }).catch(() => undefined);
+      await rm(staging, { recursive: true, force: true }).catch(
+        () => undefined,
+      );
+    }
   }
 
   private assertBuilt(source: string): void {
+    if (isArchiveBuild(source)) {
+      if (!existsSync(source))
+        throw new Error(`Missing build archive: ${source}`);
+      return;
+    }
     const missing = BUILD_ARTIFACTS.filter(
       (file) => !existsSync(join(source, file)),
     );

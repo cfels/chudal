@@ -20,17 +20,14 @@ jobs:
 
       - run: bun install --frozen-lockfile
 
-      - run: bun run build
-
-      - run: bun run installer
-
-      - name: Package payload
+      - name: Build
         shell: pwsh
         run: |
           $tag = "${{ github.ref_name }}"
           $version = if ($tag -match '^v(.+)$') { $Matches[1] } else { (Get-Content package.json -Raw | ConvertFrom-Json).version }
-          $manifest = '{ "version": "' + $version + '" }'
-          [System.IO.File]::WriteAllText("$PWD/dist/version.json", $manifest)
+          $env:CHUDAL_VERSION = $version
+          bun run build
+          bun run installer
           Compress-Archive -Path "dist/*" -DestinationPath "chudal-dist.zip" -Force
           $hash = (Get-FileHash "chudal-dist.zip" -Algorithm SHA256).Hash.ToLower()
           [System.IO.File]::WriteAllText("$PWD/chudal-dist.zip.sha256", $hash)

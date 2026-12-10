@@ -1,6 +1,6 @@
 {
   "name": "chudal",
-  "version": "0.2.4",
+  "version": "0.2.5",
   "repository": {
     "type": "git",
     "url": "https://github.com/cfels/chudal"
@@ -18,12 +18,12 @@
   "private": true,
   "scripts": {
     "build": "bun scripts/build.ts",
-    "installer": "bun scripts/build-installer.ts",
+    "installer": "bun run --cwd=installer build",
     "icon": "bun scripts/make-icon.ts",
     "typecheck": "tsc --noEmit",
-    "inject": "bun run build && bun src/installer/cli.ts install",
-    "uninject": "bun src/installer/cli.ts uninstall",
-    "status": "bun src/installer/cli.ts status"
+    "inject": "bun run build && bun installer/src/cli.ts install",
+    "uninject": "bun installer/src/cli.ts uninstall",
+    "status": "bun installer/src/cli.ts status"
   },
   "type": "module"
 }

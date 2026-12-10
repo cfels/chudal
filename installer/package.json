@@ -1,0 +1,8 @@
+{
+  "name": "chudal-installer",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun build.ts"
+  }
+}

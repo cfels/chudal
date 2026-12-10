@@ -19,6 +19,9 @@ export const IpcChannel = {
   ThemesChanged: "chudal:themes:changed",
   ClipsSearchGames: "chudal:clips:search-games",
   ClipsMoveFile: "chudal:clips:move-file",
+  UpdateStatus: "chudal:update:status",
+  UpdateCheck: "chudal:update:check",
+  UpdateInstall: "chudal:update:install",
   PluginInvoke: "chudal:plugin:invoke",
   PluginEvent: "chudal:plugin:event",
 } as const;
@@ -71,6 +74,29 @@ export interface ClipsNative {
   moveClipFile(input: ClipMoveInput): Promise<ClipMoveResult>;
 }
 
+export interface UpdateStatus {
+  /** Version currently deployed in the payload folder. */
+  readonly current: string;
+}
+
+export interface UpdateCheckResult {
+  readonly current: string;
+  readonly latest: string | null;
+  readonly available: boolean;
+}
+
+export interface UpdateInstallResult {
+  readonly updated: boolean;
+  readonly version?: string;
+  readonly message?: string;
+}
+
+export interface UpdateNative {
+  status(): Promise<UpdateStatus>;
+  check(): Promise<UpdateCheckResult>;
+  install(): Promise<UpdateInstallResult>;
+}
+
 export type PluginEventListener = (event: string, payload: unknown) => void;
 
 export interface chudalNative {
@@ -86,6 +112,7 @@ export interface chudalNative {
   loadMonaco(): Promise<MonacoStyles>;
   readonly themes: ThemesNative;
   readonly clips: ClipsNative;
+  readonly update: UpdateNative;
   invoke(
     plugin: string,
     handler: string,

@@ -1,5 +1,4 @@
 import { existsSync } from "node:fs";
-import { join } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { ASCII_ART, MOD_NAME } from "@shared/constants";
 import { Injector, type InjectionState } from "./injector";
@@ -13,7 +12,7 @@ import {
   setupLoader,
   watch,
 } from "./loader";
-import { resolveLocations } from "./locations";
+import { buildReady, resolveLocations } from "./locations";
 import { checkForUpdate, installedVersion, maybeUpdate } from "./updater";
 
 type Command = "install" | "uninstall" | "status";
@@ -191,15 +190,12 @@ const main = async (args: readonly string[]): Promise<void> => {
     console.log(`data: ${locations.data}`);
     console.log(`payload: ${locations.payload}`);
     console.log(`build: ${locations.build}`);
-    console.log(`build ready: ${existsSync(join(locations.build, "main.js"))}`);
+    console.log(`build ready: ${buildReady(locations.build)}`);
     return;
   }
   if (args.includes("--check-update")) {
     try {
-      const { current, remote } = await checkForUpdate(
-        injector.locations,
-        locations.data,
-      );
+      const { current, remote } = await checkForUpdate(injector.locations);
       console.log(`Installed: ${current}`);
       console.log(
         remote ? `Update available: ${remote.version}` : "Up to date",

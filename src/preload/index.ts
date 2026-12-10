@@ -13,6 +13,9 @@ import {
   type MonacoAssets,
   type MonacoStyles,
   type PluginEventListener,
+  type UpdateCheckResult,
+  type UpdateInstallResult,
+  type UpdateStatus,
 } from "@shared/ipc";
 import type { PatchReport } from "@shared/patchReport";
 import type { SettingsSnapshot } from "@shared/settings";
@@ -94,6 +97,16 @@ const native: chudalNative = {
         IpcChannel.ClipsMoveFile,
         input,
       ) as Promise<ClipMoveResult>,
+  },
+  update: {
+    status: () =>
+      ipcRenderer.invoke(IpcChannel.UpdateStatus) as Promise<UpdateStatus>,
+    check: () =>
+      ipcRenderer.invoke(IpcChannel.UpdateCheck) as Promise<UpdateCheckResult>,
+    install: () =>
+      ipcRenderer.invoke(
+        IpcChannel.UpdateInstall,
+      ) as Promise<UpdateInstallResult>,
   },
   invoke: (plugin, handler, args) =>
     ipcRenderer.invoke(IpcChannel.PluginInvoke, plugin, handler, args),

@@ -16,6 +16,7 @@
 
 ## Features
 
+- 🔼 **Background updater** Updates the client mod in background.
 - 🚫 **No ads.** Every ad slot, sponsored card and promo campaign is gone.
 - 🕵️ **No telemetry.** Analytics, session replay and crash reporting are blocked.
 - ⚙️ **Native settings.** chudal lives inside Medal's own settings, built with Medal's own components.
@@ -49,6 +50,8 @@ Open Medal's settings and look for the **chudal** section.
 The auto-repair loader keeps the current build injected after Medal updates. To remove chudal, run `bun run uninject` or use the installer's **Uninstall** option.
 
 ### Updates
+
+The loader checks for new chudal releases automatically, and **chudal → Overview → Updates** shows the installed/latest version with **Check for updates** and **Install update** buttons. An installed update applies on the next Medal launch.
 
 If you want to update manually:
 

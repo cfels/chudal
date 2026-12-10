@@ -1,3 +1,4 @@
+import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import {
@@ -10,10 +11,8 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
-import { MOD_NAME } from "@shared/constants";
 import pkg from "../../package.json" with { type: "json" };
-import type { InstallLocations } from "./locations";
-import { isMedalRunning } from "./medalProcess";
+import { MOD_NAME } from "./constants";
 
 /** Version baked into the payload that ships with this build. */
 export const MOD_VERSION: string = pkg.version;
@@ -32,9 +31,13 @@ const REPOSITORY = ((): string => {
 // 60-requests-per-hour API limit. `/releases/latest` redirects to the tag.
 const DEFAULT_MANIFEST_URL = `https://github.com/${REPOSITORY}/releases/latest`;
 const ZIP_ASSET = `${MOD_NAME}-dist.zip`;
+
+// A release can drop just after a check, so keep this short enough for the
+// watcher to pick it up without hammering GitHub.
 const CHECK_INTERVAL_MS = Number(
-  process.env["CHUDAL_UPDATE_INTERVAL_MS"] ?? 6 * 60 * 60 * 1000,
+  process.env["CHUDAL_UPDATE_INTERVAL_MS"] ?? 15 * 60 * 1000,
 );
+const RETRY_INTERVAL_MS = 60_000;
 const FETCH_TIMEOUT_MS = 15_000;
 const DOWNLOAD_TIMEOUT_MS = 120_000;
 const REQUIRED_FILES = ["main.js", "preload.js", "renderer.js"] as const;
@@ -44,9 +47,15 @@ const message = (error: unknown): string =>
 
 const updateState = (data: string) => ({
   check: join(data, ".update-check"),
+  pending: join(data, ".update-pending.json"),
   staging: join(data, ".update"),
-  config: join(data, "update.json"),
 });
+
+/** The parts of the install directory the updater needs. */
+export interface UpdatePaths {
+  readonly data: string;
+  readonly payload: string;
+}
 
 export interface RemoteBuild {
   readonly version: string;
@@ -64,6 +73,11 @@ export interface UpdateOutcome {
   readonly updated: boolean;
   readonly version?: string;
   readonly message?: string;
+}
+
+interface PendingUpdate {
+  readonly remote: RemoteBuild;
+  readonly attemptedAt?: number;
 }
 
 const userAgent = `${MOD_NAME}/${MOD_VERSION}`;
@@ -138,7 +152,11 @@ const decodeRemote = (payload: unknown, source?: string): RemoteBuild => {
     const sha256Url = assetDownloadUrl(assets, (name) =>
       name.toLowerCase().endsWith(".sha256"),
     );
-    return { version, url, ...(sha256Url ? { sha256Url } : {}) };
+    return {
+      version,
+      url,
+      ...(sha256Url ? { sha256Url } : {}),
+    };
   }
 
   throw new Error("Unrecognised update manifest");
@@ -177,7 +195,7 @@ const manifestUrl = async (data: string): Promise<string> => {
   if (override) return override;
   try {
     const config = JSON.parse(
-      await readFile(updateState(data).config, "utf8"),
+      await readFile(join(data, "update.json"), "utf8"),
     ) as { manifestUrl?: unknown; url?: unknown };
     const candidate =
       typeof config.manifestUrl === "string"
@@ -193,12 +211,10 @@ const manifestUrl = async (data: string): Promise<string> => {
 };
 
 /** Version currently deployed in `%APPDATA%\chudal\dist`. */
-export const installedVersion = async (
-  locations: InstallLocations,
-): Promise<string> => {
+export const installedVersion = async (paths: UpdatePaths): Promise<string> => {
   try {
     const manifest = JSON.parse(
-      await readFile(join(locations.payload, "version.json"), "utf8"),
+      await readFile(join(paths.payload, "version.json"), "utf8"),
     ) as { version?: unknown };
     if (typeof manifest.version === "string" && manifest.version.length > 0)
       return manifest.version;
@@ -208,7 +224,7 @@ export const installedVersion = async (
   // Payloads from before `version.json` existed are treated as oldest so the
   // updater replaces them once; otherwise the embedded version would make a
   // stale payload look up to date.
-  return existsSync(join(locations.payload, "main.js")) ? "0.0.0" : MOD_VERSION;
+  return existsSync(join(paths.payload, "main.js")) ? "0.0.0" : MOD_VERSION;
 };
 
 /** Simple numeric comparison; a pre-release suffix sorts before its release. */
@@ -229,11 +245,10 @@ export const compareVersions = (left: string, right: string): number => {
 };
 
 export const checkForUpdate = async (
-  locations: InstallLocations,
-  data: string,
+  paths: UpdatePaths,
 ): Promise<UpdateCheck> => {
-  const current = await installedVersion(locations);
-  const url = await manifestUrl(data);
+  const current = await installedVersion(paths);
+  const url = await manifestUrl(paths.data);
   const remote = isLatestReleaseUrl(url)
     ? await resolveLatestRelease(url)
     : decodeRemote(await fetchJson(url), url);
@@ -260,6 +275,43 @@ const recordCheck = async (data: string): Promise<void> => {
   } catch {
     // A missing throttle file only means the next check runs a little earlier.
   }
+};
+
+const readPending = async (data: string): Promise<PendingUpdate | null> => {
+  try {
+    const parsed = JSON.parse(
+      await readFile(updateState(data).pending, "utf8"),
+    ) as PendingUpdate;
+    if (
+      parsed &&
+      parsed.remote &&
+      typeof parsed.remote.version === "string" &&
+      typeof parsed.remote.url === "string"
+    )
+      return parsed;
+  } catch {
+    // No pending update.
+  }
+  return null;
+};
+
+const writePending = async (
+  data: string,
+  pending: PendingUpdate,
+): Promise<void> => {
+  try {
+    await mkdir(data, { recursive: true });
+    await writeFile(
+      updateState(data).pending,
+      JSON.stringify(pending, null, 2),
+    );
+  } catch {
+    // Losing the marker only means the next network check repeats the work.
+  }
+};
+
+const clearPending = async (data: string): Promise<void> => {
+  await rm(updateState(data).pending, { force: true }).catch(() => undefined);
 };
 
 const download = async (url: string, destination: string): Promise<Buffer> => {
@@ -289,24 +341,31 @@ const expectedSha256 = async (
 const powershellQuote = (value: string): string =>
   `'${value.replaceAll("'", "''")}'`;
 
-const run = async (command: readonly string[]): Promise<string | null> => {
-  try {
-    const child = Bun.spawn([...command], {
-      stdout: "ignore",
-      stderr: "pipe",
-      windowsHide: true,
-    });
-    const code = await child.exited;
-    if (code === 0) return null;
-    if (!child.stderr || typeof child.stderr === "number")
-      return `exit code ${code}`;
-    return (await new Response(child.stderr).text()) || `exit code ${code}`;
-  } catch (error) {
-    return message(error);
-  }
-};
+/** Run a command, resolving to the stderr on failure and `null` on success. */
+const run = (command: readonly string[]): Promise<string | null> =>
+  new Promise((resolve) => {
+    try {
+      const child = spawn(command[0] ?? "", command.slice(1), {
+        stdio: ["ignore", "ignore", "pipe"],
+        windowsHide: true,
+      });
+      let stderr = "";
+      child.stderr?.on("data", (chunk) => {
+        stderr += String(chunk);
+      });
+      child.once("error", (error) => resolve(message(error)));
+      child.once("close", (code) =>
+        resolve(code === 0 ? null : stderr.trim() || `exit code ${code}`),
+      );
+    } catch (error) {
+      resolve(message(error));
+    }
+  });
 
-const extract = async (archive: string, destination: string): Promise<void> => {
+export const extractArchive = async (
+  archive: string,
+  destination: string,
+): Promise<void> => {
   await mkdir(destination, { recursive: true });
   const attempts: readonly (readonly string[])[] = [
     ["tar", "-xf", archive, "-C", destination],
@@ -349,11 +408,10 @@ const locateBuild = async (root: string): Promise<string> => {
 };
 
 export const applyUpdate = async (
-  locations: InstallLocations,
-  data: string,
+  paths: UpdatePaths,
   remote: RemoteBuild,
 ): Promise<string> => {
-  const state = updateState(data);
+  const state = updateState(paths.data);
   await rm(state.staging, { recursive: true, force: true });
   await mkdir(state.staging, { recursive: true });
 
@@ -365,19 +423,19 @@ export const applyUpdate = async (
     throw new Error("Update checksum mismatch, keeping the current install");
 
   const extracted = join(state.staging, "payload");
-  await extract(archive, extracted);
+  await extractArchive(archive, extracted);
   const build = await locateBuild(extracted);
   for (const file of REQUIRED_FILES) {
     if (!existsSync(join(build, file)))
       throw new Error(`Update is missing ${file}`);
   }
 
-  await rm(locations.payload, { recursive: true, force: true });
-  await mkdir(dirname(locations.payload), { recursive: true });
-  await rename(build, locations.payload);
-  if (!existsSync(join(locations.payload, "version.json")))
+  await rm(paths.payload, { recursive: true, force: true });
+  await mkdir(dirname(paths.payload), { recursive: true });
+  await rename(build, paths.payload);
+  if (!existsSync(join(paths.payload, "version.json")))
     await writeFile(
-      join(locations.payload, "version.json"),
+      join(paths.payload, "version.json"),
       JSON.stringify({ version: remote.version }, null, 2),
     );
   await rm(state.staging, { recursive: true, force: true });
@@ -385,39 +443,69 @@ export const applyUpdate = async (
 };
 
 /**
- * Check for and apply a newer chudal build. Throttled so the watcher can call
- * it on every tick; pass `{ force: true }` for an explicit user request.
+ * Check for and apply a newer chudal build.
+ *
+ * The network check is throttled, but an update that was already discovered is
+ * remembered in `.update-pending.json` and retried even while the throttled
+ * window is active. That way a release noticed while Medal was busy is applied
+ * on the next opportunity instead of waiting for the throttle to expire.
  */
 export const maybeUpdate = async (
-  locations: InstallLocations,
-  data: string,
+  paths: UpdatePaths,
   log: (line: string) => void = () => undefined,
   options: { readonly force?: boolean } = {},
 ): Promise<UpdateOutcome> => {
-  if (!options.force && !(await shouldCheck(data))) return { updated: false };
+  const networkDue = options.force || (await shouldCheck(paths.data));
+  let pending = await readPending(paths.data);
 
-  let check: UpdateCheck;
-  try {
-    check = await checkForUpdate(locations, data);
-  } catch (error) {
-    return {
-      updated: false,
-      message: `update check failed: ${message(error)}`,
-    };
+  if (networkDue) {
+    try {
+      const check = await checkForUpdate(paths);
+      await recordCheck(paths.data);
+      if (!check.remote) {
+        await clearPending(paths.data);
+        return { updated: false, message: `up to date (${check.current})` };
+      }
+      pending = { remote: check.remote };
+      await writePending(paths.data, pending);
+    } catch (error) {
+      // Record failures too, otherwise every watcher tick would retry.
+      await recordCheck(paths.data);
+      if (!pending)
+        return {
+          updated: false,
+          message: `update check failed: ${message(error)}`,
+        };
+    }
   }
-  await recordCheck(data);
 
-  if (!check.remote)
-    return { updated: false, message: `up to date (${check.current})` };
-  if (await isMedalRunning())
+  if (!pending) return { updated: false };
+
+  const current = await installedVersion(paths);
+  if (compareVersions(pending.remote.version, current) <= 0) {
+    await clearPending(paths.data);
+    return { updated: false, message: `up to date (${current})` };
+  }
+
+  if (
+    !options.force &&
+    pending.attemptedAt !== undefined &&
+    Date.now() - pending.attemptedAt < RETRY_INTERVAL_MS
+  )
     return {
       updated: false,
-      message: `update ${check.remote.version} available, waiting for Medal to close`,
+      message: `update ${pending.remote.version} pending`,
     };
 
+  await writePending(paths.data, {
+    remote: pending.remote,
+    attemptedAt: Date.now(),
+  });
+
   try {
-    const version = await applyUpdate(locations, data, check.remote);
-    log(`updated ${check.current} -> ${version}`);
+    const version = await applyUpdate(paths, pending.remote);
+    await clearPending(paths.data);
+    log(`updated ${current} -> ${version}`);
     return { updated: true, version };
   } catch (error) {
     return { updated: false, message: `update failed: ${message(error)}` };

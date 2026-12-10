@@ -7,6 +7,7 @@ import {
   RELOCATED_ASAR,
   UNPACKED_SUFFIX,
 } from "@shared/constants";
+import { PAYLOAD_ARCHIVE_NAME } from "./embed";
 
 export interface AsarPair {
   readonly archive: string;
@@ -34,12 +35,23 @@ const asarPair = (archive: string): AsarPair => ({
 });
 
 const developmentBuild = join(import.meta.dir, "..", "..", "dist");
-const embeddedBuild = join(import.meta.dir, "dist");
+const embeddedArchive = join(import.meta.dir, PAYLOAD_ARCHIVE_NAME);
+
+/** The embedded payload is compressed; the development build is a directory. */
+export const isArchiveBuild = (build: string): boolean =>
+  build.toLowerCase().endsWith(".zip");
+
+export const buildReady = (build: string): boolean =>
+  isArchiveBuild(build)
+    ? existsSync(build)
+    : existsSync(join(build, "main.js"));
 
 const resolveBuild = (): string =>
-  [developmentBuild, embeddedBuild].find((candidate) =>
-    existsSync(join(candidate, "main.js")),
-  ) ?? developmentBuild;
+  existsSync(join(developmentBuild, "main.js"))
+    ? developmentBuild
+    : existsSync(embeddedArchive)
+      ? embeddedArchive
+      : developmentBuild;
 
 export const resolveLocations = (
   medalRoot = join(requireEnv("LOCALAPPDATA"), "Medal"),

@@ -11,6 +11,7 @@ import { QuickAction } from "../ui/QuickAction";
 import { RestartNotice } from "../ui/RestartNotice";
 import { StatTile } from "../ui/StatTile";
 import { TabPage } from "../ui/TabPage";
+import { UpdatesSection } from "./UpdatesSection";
 
 const Hero = ({
   enabled,
@@ -109,6 +110,7 @@ export const createOverviewTab =
       >
         <Hero enabled={enabled.length} total={manager.plugins.length} />
         <RestartNotice manager={manager} />
+        <UpdatesSection />
         <div className="grid w-full grid-cols-1 gap-3 md:grid-cols-3">
           <StatTile
             icon="shapes-filled"

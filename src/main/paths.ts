@@ -9,6 +9,7 @@ const LEGACY_MARKER = ".migrated-from-mepluh";
 
 export interface ModPaths {
   readonly data: string;
+  readonly payload: string;
   readonly settings: string;
   readonly customCss: string;
   readonly preload: string;
@@ -49,6 +50,7 @@ export const resolvePaths = (): ModPaths => {
   const payload = join(data, PAYLOAD_DIR);
   return {
     data,
+    payload,
     settings: join(data, "settings.json"),
     customCss: join(data, "custom.css"),
     preload: join(payload, "preload.js"),

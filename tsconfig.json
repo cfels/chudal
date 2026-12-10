@@ -26,5 +26,5 @@
       "@renderer/*": ["./src/renderer/*"]
     }
   },
-  "include": ["src", "scripts"]
+  "include": ["src", "scripts", "installer"]
 }

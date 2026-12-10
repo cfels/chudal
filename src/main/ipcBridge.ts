@@ -11,6 +11,7 @@ import {
 import type { PatchReport } from "@shared/patchReport";
 import type { PluginSettings } from "@shared/settings";
 import type { ThemeSettings } from "@shared/themes";
+import { checkForUpdate, installedVersion, maybeUpdate } from "@shared/updater";
 import type { NativeRuntime } from "./nativeRuntime";
 import type { ModPaths } from "./paths";
 import type { SettingsStore } from "./settingsStore";
@@ -129,6 +130,21 @@ export const registerIpcBridge = ({
   );
   ipcMain.handle(IpcChannel.ClipsMoveFile, (_event, input: ClipMoveInput) =>
     moveClipFile(input, false),
+  );
+
+  ipcMain.handle(IpcChannel.UpdateStatus, async () => ({
+    current: await installedVersion(paths),
+  }));
+  ipcMain.handle(IpcChannel.UpdateCheck, async () => {
+    const { current, remote } = await checkForUpdate(paths);
+    return {
+      current,
+      latest: remote?.version ?? null,
+      available: remote !== null,
+    };
+  });
+  ipcMain.handle(IpcChannel.UpdateInstall, () =>
+    maybeUpdate(paths, () => undefined, { force: true }),
   );
 
   ipcMain.handle(

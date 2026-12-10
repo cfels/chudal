@@ -6,6 +6,7 @@ import { IpcChannel } from "@shared/ipc";
 import { Logger } from "@shared/logger";
 import { SourcePatcher } from "@shared/patcher";
 import { isEnabled } from "@shared/settingsResolver";
+import { maybeUpdate } from "@shared/updater";
 import { plugins } from "@plugins";
 import { natives } from "@plugins/natives";
 import { registerIpcBridge } from "./ipcBridge";
@@ -44,6 +45,23 @@ const startLoader = (): void => {
   } catch (error) {
     log.warn("Could not start the auto-repair loader", error);
   }
+};
+
+// The loader covers installs where Medal is closed, but it can be stale or
+// missing. Checking from the running mod as well means payload updates land
+// even while Medal is open; they apply on the next launch.
+const startUpdater = (): void => {
+  const check = (): void => {
+    void maybeUpdate(paths, (line) => log.info(line)).then(
+      (outcome) => {
+        if (outcome.updated)
+          log.info(`Update ${outcome.version} ready; restart Medal to apply`);
+      },
+      (error: unknown) => log.warn("Update check failed", error),
+    );
+  };
+  setTimeout(check, 20_000);
+  setInterval(check, 30 * 60 * 1000);
 };
 
 try {
@@ -92,4 +110,5 @@ try {
 }
 
 startLoader();
+startUpdater();
 launchOriginalApp(paths.originalAsar);
