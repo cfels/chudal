@@ -14,7 +14,7 @@ const Row = ({
     readonly label: string;
     readonly children: Children;
 }) => (
-    <div className="flex items-center justify-between gap-4">
+    <div className="flex items-center gap-1 justify-between gap-4">
         <span className="text-sm text-foreground-300">{label}</span>
         <span className="text-sm font-semibold text-foreground-0">
             {children}
@@ -86,7 +86,7 @@ export const UpdatesSection = () => {
                         <Badge variant="warning">restart to apply</Badge>
                     )}
                 </Row>
-                <Row label="Latest Version">
+                <Row label="Status">
                     {check.status === "loading"
                         ? "Checking…"
                         : check.status === "error"
