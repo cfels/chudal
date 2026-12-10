@@ -86,7 +86,7 @@ export const UpdatesSection = () => {
                         <Badge variant="warning">restart to apply</Badge>
                     )}
                 </Row>
-                <Row label="Latest">
+                <Row label="Latest Version">
                     {check.status === "loading"
                         ? "Checking…"
                         : check.status === "error"
